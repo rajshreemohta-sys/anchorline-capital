@@ -4,21 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Anchorline Capital{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b2545'/%3E%3Cpath d='M16 6v14M10 11h12M7 18c0 5 4 8 9 8s9-3 9-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<div class="wrap">
-  <nav class="glass-clear">
-    <span class="brand">Anchorline</span>
-    <a href="/anand" class="{{ 'on' if page == 'anand' }}">Mr Anand</a>
-    <a href="/karthik" class="{{ 'on' if page == 'karthik' }}">Karthik</a>
-    <a href="/family" class="{{ 'on' if page == 'family' }}">Family</a>
-  </nav>
-  <div class="banner glass-clear {{ 'paused' if paused }}">{{ banner }}</div>
-  <div class="meta">Paper trading only, no real money. Last updated {{ now_ist }}. Page refreshes its numbers on reload.</div>
+<header class="top">
+  <div class="inner">
+    <a class="brand" href="/" aria-label="Anchorline Capital home">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff"/><path d="M16 6v14M10 11h12M7 18c0 5 4 8 9 8s9-3 9-8" fill="none" stroke="#0b2545" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span><b>Anchorline Capital</b><small>Paper-trading pilot</small></span>
+    </a>
+    <nav>
+      <a href="/" class="{{ 'on' if page == 'home' }}">Overview</a>
+      <a href="/anand" class="{{ 'on' if page == 'anand' }}">Mr Anand</a>
+      <a href="/karthik" class="{{ 'on' if page == 'karthik' }}">Karthik</a>
+      <a href="/family" class="{{ 'on' if page == 'family' }}">Families</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="status {{ 'paused' if paused }}"><span class="dot"></span>{{ banner }}<span class="stamp">Updated {{ now_ist }}</span></div>
   {% block content %}{% endblock %}
-  <footer>Anchorline Capital pilot, 14 to 18 Dec 2026. Not investment advice.</footer>
-</div>
+  <footer>Anchorline Capital pilot, 14 to 18 Dec 2026. Paper trading only, no real money. Not investment advice.</footer>
+</main>
 <script src="/static/app.js"></script>
 </body>
 </html>

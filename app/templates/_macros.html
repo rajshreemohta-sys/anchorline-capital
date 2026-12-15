@@ -4,12 +4,12 @@
 {%- endmacro %}
 
 {% macro chart_card(c, label) %}
-<div class="chart glass-clear reveal">
+<div class="chart card">
   <h1>{{ label }}</h1>
   <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
     <path class="area" d="{{ c.area }}"></path>
     <path class="ln" d="{{ c.line }}"></path>
-    <circle cx="{{ c.last[0] }}" cy="{{ c.last[1] }}" r="5" fill="#fff"></circle>
+    <circle cx="{{ c.last[0] }}" cy="{{ c.last[1] }}" r="5" class="pt"></circle>
   </svg>
 </div>
 {% endmacro %}

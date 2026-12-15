@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Families, Anchorline Capital{% endblock %}
+{% block content %}
+<section class="pagehead"><h1>Family dashboards</h1><p>Each family holds an equal 1/{{ families | length }} share of the portfolio. Select a family to see its share, its value over time and recent activity.</p></section>
+<div class="picker card">
+  <label for="fsel">Go to family</label>
+  <select id="fsel" onchange="if(this.value)location.href=this.value">
+    <option value="">Select a family</option>
+    {% for f in families %}<option value="/family/{{ f.n }}">{{ f.label }}</option>{% endfor %}
+  </select>
+</div>
+<div class="famgrid">
+  {% for f in families %}
+  <a class="famcard" href="/family/{{ f.n }}"><span class="num">{{ f.n }}</span><b>{{ f.label }}</b><span class="v">${{ '{:,.2f}'.format(sh.value) }}</span><span class="{{ 'pos' if sh.pnl > 0 else ('neg' if sh.pnl < 0 else '') }}">{{ sh.pnl | money(true) }} ({{ sh.pnl_pct | pct }})</span></a>
+  {% endfor %}
+</div>
+{% endblock %}

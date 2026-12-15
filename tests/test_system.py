@@ -385,7 +385,7 @@ def test_pages_and_health(env, monkeypatch):
             r = c.get(path)
             assert r.status_code == 200, path
         assert "Active config v1" in c.get("/anand").text
-        assert "/ 20" in c.get("/anand").text
+        assert "of 20" in c.get("/anand").text
         assert "https://example.com/AAPL" in c.get("/karthik").text
         assert c.get("/family/99").status_code == 404
         assert c.get("/tick?token=nope").status_code == 403

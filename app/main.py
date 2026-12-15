@@ -88,10 +88,20 @@ def _shares(p: dict, fam: int = 1):
 
 
 # --- pages ----------------------------------------------------------------------------------------
+def _families() -> list[dict]:
+    """Family list with display names. Set FAMILY_NAMES="Sharma,Mehta,..." (comma separated, in order) to name them."""
+    names = [x.strip() for x in (config.env("FAMILY_NAMES", "") or "").split(",") if x.strip()]
+    out = []
+    for i in range(1, config.FAMILIES + 1):
+        nm = names[i - 1] if i <= len(names) else ""
+        out.append({"n": i, "label": f"Family {i}: {nm}" if nm else f"Family {i}"})
+    return out
+
+
 @app.get("/")
 def index(request: Request):
     p = stats.portfolio()
-    return render(request, "index.html", p=p, page="home")
+    return render(request, "index.html", p=p, families=_families(), page="home")
 
 
 @app.get("/anand")
@@ -111,6 +121,11 @@ def anand(request: Request):
 
 
 @app.get("/family")
+def family_index(request: Request):
+    p = stats.portfolio()
+    return render(request, "family_index.html", sh=_shares(p), families=_families(), page="family")
+
+
 @app.get("/family/{n}")
 def family(request: Request, n: int = 1):
     if not 1 <= n <= config.FAMILIES:
@@ -126,7 +141,9 @@ def family(request: Request, n: int = 1):
                           f"(your share {t['pnl_usd'] / config.FAMILIES:+,.2f} USD). Exit: {t['exit_reason'].replace('_', ' ')}.")
         else:
             t["plain"] = f"Bought {t['ticker']}. Still held."
-    return render(request, "family.html", p=p, sh=sh, chart=chart, recent=recent, n=n, page="family")
+    fams = _families()
+    return render(request, "family.html", p=p, sh=sh, chart=chart, recent=recent, n=n, page="family", families=fams,
+                  label=fams[n - 1]["label"], prev_n=n - 1 if n > 1 else config.FAMILIES, next_n=n + 1 if n < config.FAMILIES else 1)
 
 
 @app.get("/karthik")

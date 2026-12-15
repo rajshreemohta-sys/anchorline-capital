@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="hero glass-clear reveal">
-  <h1>Anchorline Capital, news-driven pilot</h1>
-  <div class="big" data-count="{{ p.equity }}" data-dec="2" data-pre="$">${{ '{:,.2f}'.format(p.equity) }}</div>
-  <div class="sub {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else 'flat') }}">{{ p.pnl | money(true) }} USD, {{ p.pnl_pct | pct }} since start</div>
+<section class="pagehead"><h1>Overview</h1><p>Autonomous, news-driven paper-trading pilot. Choose a view below.</p></section>
+<div class="kpis">
+  <div class="kpi"><span class="label">Portfolio value</span><span class="val">${{ '{:,.2f}'.format(p.equity) }}</span></div>
+  <div class="kpi"><span class="label">P&amp;L since start</span><span class="val {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else '') }}">{{ p.pnl | money(true) }} <small>({{ p.pnl_pct | pct }})</small></span></div>
+  <div class="kpi"><span class="label">Completed round trips</span><span class="val">{{ p.closed_count }} <small>of {{ p.target }}</small></span></div>
+  <div class="kpi"><span class="label">Open positions</span><span class="val">{{ p.open_count }}</span></div>
 </div>
-<div class="hero2">
-  <a class="linkcard glass-clear reveal" href="/anand"><b>Mr Anand</b>Overall summary and round-trip progress ({{ p.closed_count }} / {{ p.target }}).</a>
-  <a class="linkcard glass-clear reveal" href="/karthik"><b>Karthik</b>Every trade, reason, news link, rules, costs and source trust.</a>
-  <a class="linkcard glass-clear reveal" href="/family"><b>A family</b>One of the 14 families' equal share of the portfolio.</a>
+<h2>Dashboards</h2>
+<div class="portals">
+  <a class="portal" href="/anand"><span class="ptag">Executive</span><b>Mr Anand</b><span>Portfolio value, round-trip progress and a plain summary of what is happening now.</span><i>Open dashboard &rarr;</i></a>
+  <a class="portal" href="/karthik"><span class="ptag">Operations</span><b>Karthik</b><span>Every trade with its reason and news link, rule rejections, costs, source trust and system health.</span><i>Open dashboard &rarr;</i></a>
+  <a class="portal" href="/family"><span class="ptag">Families</span><b>Family dashboards</b><span>Each of the {{ families | length }} families has its own page showing its equal share of the portfolio.</span><i>Choose a family &rarr;</i></a>
 </div>
 {% endblock %}
