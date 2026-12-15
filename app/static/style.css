@@ -1,25 +1,25 @@
-/* Anchorline Capital: dark market-terminal theme (TradingView-style palette). */
+/* Anchorline Capital: light market-terminal theme (TradingView light palette). */
 :root {
-  --bg:#131722; --panel:#1e222d; --panel2:#161a25; --line:#2a2e39; --hover:#2a2e39;
-  --ink:#d1d4dc; --strong:#fff; --muted:#787b86; --accent:#2962ff; --green:#089981; --red:#f23645;
+  --bg:#f0f3fa; --panel:#ffffff; --panel2:#f8f9fd; --line:#e0e3eb; --hover:#f0f3fa;
+  --ink:#131722; --strong:#131722; --muted:#6a6d78; --accent:#2962ff; --green:#089981; --red:#f23645;
 }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); line-height:1.45; font-size:14px;
   font-family:-apple-system,BlinkMacSystemFont,"Trebuchet MS","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   font-variant-numeric:tabular-nums; }
-a { color:#6f9bff; text-decoration:none; } a:hover { text-decoration:underline; }
+a { color:#2962ff; text-decoration:none; } a:hover { text-decoration:underline; }
 .wrap { max-width:1280px; margin:0 auto; padding:18px 18px 56px; }
 
 /* top bar */
-header.top { background:var(--bg); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+header.top { background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
 header.top .inner { max-width:1280px; margin:0 auto; padding:8px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .brand { display:flex; align-items:center; gap:10px; color:var(--strong); text-decoration:none !important; }
 .brand span { display:flex; flex-direction:column; line-height:1.1; }
 .brand b { font-size:17px; font-weight:700; letter-spacing:.2px; } .brand small { font-size:11px; color:var(--muted); }
 header.top nav { display:flex; gap:2px; flex-wrap:wrap; }
 header.top nav a { color:var(--ink); padding:8px 14px; border-radius:6px; font-size:14px; font-weight:500; text-decoration:none; }
-header.top nav a:hover { background:var(--hover); color:var(--strong); }
+header.top nav a:hover { background:var(--hover); color:var(--accent); }
 header.top nav a.on { background:var(--accent); color:#fff; }
 
 /* ticker tape */
@@ -30,7 +30,7 @@ header.top nav a.on { background:var(--accent); color:#fff; }
 
 /* status */
 .status { display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:9px 14px; font-size:13px; color:var(--muted); margin-bottom:18px; flex-wrap:wrap; }
-.status .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgba(8,153,129,.2); flex:none; }
+.status .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgba(8,153,129,.18); flex:none; }
 .status.paused .dot { background:var(--red); box-shadow:0 0 0 3px rgba(242,54,69,.2); }
 .status .stamp { margin-left:auto; font-size:12px; }
 
@@ -60,20 +60,20 @@ h1 { font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.8px; t
 /* portals and family picker */
 .portals { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
 .portal { display:flex; flex-direction:column; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px; color:var(--ink); text-decoration:none !important; transition:border-color .15s, background .15s; }
-.portal:hover { border-color:var(--accent); background:#222733; }
-.portal b { font-size:19px; color:var(--strong); } .portal span { color:var(--muted); } .portal i { font-style:normal; color:#6f9bff; font-weight:600; margin-top:auto; padding-top:6px; }
-.ptag { font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:#6f9bff !important; font-weight:700; }
+.portal:hover { border-color:var(--accent); background:#f5f7fc; }
+.portal b { font-size:19px; color:var(--strong); } .portal span { color:var(--muted); } .portal i { font-style:normal; color:#2962ff; font-weight:600; margin-top:auto; padding-top:6px; }
+.ptag { font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:#2962ff !important; font-weight:700; }
 .picker { display:flex; align-items:center; gap:14px; padding:12px 16px; margin-bottom:14px; flex-wrap:wrap; }
 .picker label { font-weight:600; color:var(--strong); }
-select { font:inherit; padding:8px 12px; border:1px solid #363a45; border-radius:5px; background:var(--panel2); color:var(--ink); min-width:210px; }
+select { font:inherit; padding:8px 12px; border:1px solid #c4c8d4; border-radius:5px; background:var(--panel2); color:var(--ink); min-width:210px; }
 select:focus { outline:2px solid var(--accent); outline-offset:1px; }
 .famgrid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); }
 .famcard { position:relative; display:flex; flex-direction:column; gap:3px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; color:var(--ink); text-decoration:none !important; }
-.famcard:hover { border-color:var(--accent); background:#222733; }
+.famcard:hover { border-color:var(--accent); background:#f5f7fc; }
 .famcard .num { position:absolute; top:12px; right:12px; width:24px; height:24px; border-radius:4px; background:var(--accent); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; font-weight:700; }
 .famcard b { color:var(--strong); font-size:15px; padding-right:34px; } .famcard .v { font-size:18px; font-weight:600; margin-top:4px; color:var(--strong); }
 .famnav { display:flex; gap:6px; align-items:center; }
-.btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:1px solid #363a45; border-radius:5px; background:var(--panel2); color:var(--ink); text-decoration:none !important; font-size:16px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:1px solid #c4c8d4; border-radius:5px; background:var(--panel2); color:var(--ink); text-decoration:none !important; font-size:16px; }
 .btn:hover { background:var(--hover); }
 
 /* chart */
