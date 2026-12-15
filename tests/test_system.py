@@ -392,3 +392,44 @@ def test_pages_and_health(env, monkeypatch):
         assert c.get("/tick?token=tok").json()["status"] in ("accepted", "skipped")
         h = c.get("/health").json()
         assert h["mode"] == "paper" and h["open_positions"] == 1 and h["config_version"] == 1
+
+
+# ---------------- emailed condition changes beyond the basic knobs ----------------
+def _llm_returns(monkeypatch, instructions):
+    monkeypatch.setattr(decide, "call_llm", lambda *a, **k: {"instructions": instructions})
+
+
+def test_email_close_all_closes_only_older_positions(env, monkeypatch):
+    def boom(*a, **k):
+        raise decide.LLMUnavailable("down")
+    monkeypatch.setattr(decide, "_http_generate", boom)
+    assert mail_in.handle_message(mail("squad_1@pg27.mesaschool.co", "Please close all positions today", "<ca@x>")) == "applied"
+    cfg = configstore.active()
+    assert cfg["close_all_before"] == 2
+    assert "close every position open now" in env.sent[-1].get_body().get_content()
+    from app import manage
+    old = {"entry_day": "2026-12-15", "fill_price": 100.0, "config_version": 1}
+    new = {"entry_day": "2026-12-15", "fill_price": 100.0, "config_version": 2}
+    ctx = {"today": config.PILOT_FIRST_DAY, "mins_to_close": 300}
+    assert manage.exit_reason(old, 100.0, cfg, ctx, env.broker) == "email_instruction"
+    assert manage.exit_reason(new, 100.0, cfg, ctx, env.broker) is None
+
+
+def test_email_report_time_change(env, monkeypatch):
+    _llm_returns(monkeypatch, [{"line": "send the report at 6:30 pm", "key": "report_time_ist", "value": "6:30 pm", "ambiguous": False}])
+    assert mail_in.apply_instructions("send the report at 6:30 pm", "<rt@x>") == "applied"
+    assert configstore.active()["report_time_ist"] == "18:30"
+    _llm_returns(monkeypatch, [{"line": "report at 11 pm", "key": "report_time_ist", "value": "23:00", "ambiguous": False}])
+    assert mail_in.apply_instructions("report at 11 pm", "<rt2@x>") == "no_change"
+    assert "outside 12:00 to 20:00" in env.sent[-1].get_body().get_content()
+
+
+def test_email_blocked_tickers_add_to_list_and_loosening_follows(env, monkeypatch):
+    _llm_returns(monkeypatch, [{"line": "do not trade Apple", "key": "blocked_tickers", "value": "AAPL", "ambiguous": False}])
+    mail_in.apply_instructions("do not trade Apple", "<bt1@x>")
+    _llm_returns(monkeypatch, [{"line": "no Tesla or Netflix either", "key": "blocked_tickers", "value": "TSLA, NFLXZ", "ambiguous": False}])
+    mail_in.apply_instructions("no Tesla or Netflix either", "<bt2@x>")
+    assert configstore.active()["blocked_tickers"] == ["AAPL", "NFLXZ", "TSLA"]
+    _llm_returns(monkeypatch, [{"line": "you may now put up to 15% in one stock", "key": "max_position_pct", "value": "15", "ambiguous": False}])
+    assert mail_in.apply_instructions("you may now put up to 15% in one stock", "<lo@x>") == "applied"
+    assert configstore.active()["max_position_pct"] == 15

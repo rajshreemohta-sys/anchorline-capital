@@ -223,13 +223,14 @@ def job_inbox() -> int | None:
 def job_report_catchup() -> bool | None:
     """19:00 IST every day. If the process was asleep at 19:00, the next tick sends it."""
     now = timeutil.ist()
-    if now.hour < config.REPORT_HOUR_IST:
+    hh, mm = (configstore.active().get("report_time_ist") or f"{config.REPORT_HOUR_IST}:00").split(":")
+    if (now.hour, now.minute) < (int(hh), int(mm)):
         return None
     return report.send_nightly()
 
 
-def job_report() -> bool:
-    return report.send_nightly()
+def job_report() -> bool | None:
+    return job_report_catchup()  # honours an emailed report time
 
 
 def job_link_recheck_catchup() -> dict | None:

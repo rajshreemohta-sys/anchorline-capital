@@ -38,8 +38,8 @@ TARGET_CLOSED_TRADES = 20
 PILOT_FIRST_DAY = date(2026, 12, 14)
 PILOT_LAST_DAY = date(2026, 12, 18)
 
-HARD_MAX_POSITION_PCT = 10.0      # single-name ceiling
-HARD_MAX_HOLD_DAYS = 3            # trading days, entry day counted as day 1
+HARD_MAX_POSITION_PCT = 25.0      # absolute ceiling even if an email asks for more (brief default is 10, a knob)
+HARD_MAX_HOLD_DAYS = 5            # absolute ceiling; the brief's 3 days is the max_hold_days knob default
 MIN_PRICE, MAX_PRICE = 5.0, 500.0
 MIN_AVG_VOLUME = 1_000_000
 MIN_SOURCE_WEIGHT = 0.20
@@ -175,22 +175,26 @@ DEFAULT_CONFIG = {
     "blocked_tickers": [],
     "stop_loss_pct": 3,
     "take_profit_pct": 5,
+    "close_all_before": 0,
+    "report_time_ist": "19:00",
 }
 
 # knob -> (kind, lo, hi, description for the email parser)
 KNOBS = {
-    "max_position_pct": ("int", 1, 10, "largest share of the portfolio one stock may be, in percent (1 to 10)"),
-    "cash_floor_pct": ("int", 10, 80, "minimum cash kept after any order, percent of portfolio (10 to 80)"),
-    "max_open_positions": ("int", 1, 10, "most positions open at once (1 to 10)"),
-    "max_hold_days": ("int", 1, 3, "trading days a position may be held (1 to 3)"),
-    "min_confidence": ("float", 0.30, 0.90, "minimum model confidence to trade, 0.30 to 0.90"),
-    "trade_size_pct": ("int", 1, 5, "size of each new position, percent of portfolio (1 to 5)"),
-    "daily_trade_cap": ("int", 1, 6, "most new positions per day (1 to 6)"),
-    "paused": ("bool", None, None, "true to pause new trades, false to resume"),
-    "watchlist_only": ("tickers", None, None, "trade only these tickers (from the 60-name list); none to clear"),
-    "blocked_tickers": ("tickers", None, None, "never trade these tickers (from the 60-name list); none to clear"),
-    "stop_loss_pct": ("int", 1, 3, "stop loss, percent below entry (1 to 3, can only tighten)"),
-    "take_profit_pct": ("int", 1, 5, "take profit, percent above entry (1 to 5)"),
+    "max_position_pct": ("int", 1, 25, "largest share of the portfolio one stock may be, in percent (brief default 10)"),
+    "cash_floor_pct": ("int", 5, 90, "minimum cash kept after any order, percent of portfolio"),
+    "max_open_positions": ("int", 1, 20, "most positions open at once"),
+    "max_hold_days": ("int", 1, 5, "trading days a position may be held, entry day counted as day 1 (brief default 3)"),
+    "min_confidence": ("float", 0.30, 0.95, "minimum model confidence to trade, 0.30 to 0.95"),
+    "trade_size_pct": ("int", 1, 25, "size of each new position, percent of portfolio (never above max_position_pct)"),
+    "daily_trade_cap": ("int", 1, 20, "most new positions per day"),
+    "paused": ("bool", None, None, "true to pause new buys, false to resume"),
+    "watchlist_only": ("tickers", None, None, "trade only these tickers; none to clear"),
+    "blocked_tickers": ("tickers", None, None, "never buy these tickers (added to the existing list); none to clear"),
+    "stop_loss_pct": ("int", 1, 15, "stop loss, percent below entry"),
+    "take_profit_pct": ("int", 1, 25, "take profit, percent above entry"),
+    "close_all_now": ("bool", None, None, "true to sell every position that is open now (one-off instruction)"),
+    "report_time_ist": ("time", None, None, "time of the daily email report in IST, HH:MM between 12:00 and 20:00"),
 }
 
 
@@ -220,3 +224,55 @@ def scrub(text: object) -> str:
             s = s.replace(v, "***")
     s = re.sub(r"(key=|api_key=|token=)[^&\s]+", r"\1***", s)
     return s
+
+
+# --- assumptions shown on the Brief & rubric page --------------------------------------------------
+# (topic, what the system assumes, basis: "brief" = the brief's own words, "ours" = our design choice,
+#  whether Karthik can change it by email)
+ASSUMPTIONS = [
+    ("Completed trade", "A completed trade is a round trip: a stock bought and later sold. All 20 must be closed by "
+     "the end of Fri 18 Dec.", "brief", False),
+    ("Three trading days", "The buy day counts as day 1, so a position is sold at the open of day 3 at the latest "
+     "(bought Tue, sold by Thu). Trading days come from Alpaca's market calendar.", "brief", True),
+    ("End of the pilot", "Anything still open is sold on Fri 18 Dec, 10 minutes before the US close.", "ours", False),
+    ("10% per stock", "Measured against total portfolio value at the moment of buying. Each buy is 5%, so a stock "
+     "would have to roughly double before it could cross 10%.", "brief", True),
+    ("Never out of cash", "Buys use cash only (no borrowing or margin) and at least 20% of the portfolio is always "
+     "kept in cash.", "brief", True),
+    ("Long only", "The system only buys and then sells. It never short-sells.", "ours", False),
+    ("One position per stock", "A stock already held is not bought again until it is sold.", "ours", False),
+    ("Specific news event", "Every buy is tied to one news item or filing about that company, with its link stored. "
+     "The AI model must rate it at least 0.50 confidence, otherwise no trade.", "brief", True),
+    ("What it reads", "60 large US companies, from 6 sources: SEC EDGAR 8-K filings (starting trust 0.90), Alpaca news "
+     "(0.70), PR Newswire (0.65), CNBC (0.60), MarketWatch (0.55), Yahoo Finance (0.50).", "ours", False),
+    ("Learning from results", "After a trade closes, its source's trust weight rises by 0.05 on a gain above 1% and "
+     "falls by 0.08 on a loss worse than 1%. Higher-trust sources are assessed first; a source below 0.20 is no "
+     "longer traded on.",
+     "brief", False),
+    ("Trade limits", "At most 6 new buys a day and 10 positions open at once. These are our safety limits, not the "
+     "brief's.", "ours", True),
+    ("Stop loss and target", "Sell at 3% below the buy price or 5% above it. Our defaults, not tested on past data.",
+     "ours", True),
+    ("Quiet times", "No new buys in the first 5 or last 20 minutes of the US session, when prices jump most.",
+     "ours", False),
+    ("Evening report", "Sent at 19:00 IST, about an hour before the 20:00 IST US open, every day including quiet "
+     "days. If sending fails it is retried every 5 minutes.", "brief", True),
+    ("Who Karthik is", "Only emails from squad_1@pg27.mesaschool.co that pass Gmail's sender checks (DKIM/SPF) can "
+     "change anything. Every other email is logged and ignored, with no reply.", "brief", False),
+    ("Following a change", "A change applies from the next 5-minute check onward, including to the exits of positions "
+     "already open. Every accepted email gets a reply listing what was applied and what was refused, and why.",
+     "brief", False),
+    ("What can be changed by email", "Per-stock limit (up to 25%), cash floor, number of positions, hold days (up to 5), "
+     "confidence bar, trade size, daily buys, stop loss, target, pause and resume, block stocks or sectors, trade "
+     "only certain stocks, close everything now, and the report time (12:00 to 20:00 IST). Anything else, or anything "
+     "unclear, is refused with a reason.", "ours", False),
+    ("Family share", "Each of the 14 families owns an equal 1/14 of the portfolio ($7,142.86 at the start).", "ours",
+     False),
+    ("Daily running cost", "AI model calls priced at Google's published rate for Gemini 3.8 Flash ($0.75 per million "
+     "input tokens, $3.75 per million output). Hosting, database and scheduler are on free plans, so $0.", "ours",
+     False),
+    ("News links", "Each trade's link is checked when the trade is made and saved to the Wayback Machine. Links are "
+     "re-checked nightly; if an original stops opening, the dashboard shows the archived copy.", "brief", False),
+    ("Paper money only", "Connected only to an Alpaca paper account starting at $100,000. No live account, no real "
+     "money.", "brief", False),
+]

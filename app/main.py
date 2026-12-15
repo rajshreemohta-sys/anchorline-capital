@@ -182,7 +182,7 @@ def mailbox(request: Request):
 def rubric(request: Request):
     rows = stats.compliance()
     counts = {k: len([r for r in rows if r["status"] == k]) for k in ("met", "on track", "waiting", "failing")}
-    return render(request, "rubric.html", rows=rows, counts=counts, page="rubric")
+    return render(request, "rubric.html", rows=rows, counts=counts, assumptions=config.ASSUMPTIONS, page="rubric")
 
 
 # --- ops --------------------------------------------------------------------------------------------

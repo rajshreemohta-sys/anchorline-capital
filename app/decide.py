@@ -22,7 +22,7 @@ class LLMUnavailable(Exception):
 # --- low level call (tests monkeypatch `_http_generate`) ----------------------------------------
 def _http_generate(prompt: str, system: str, schema: dict, timeout: int = 45) -> dict:
     key = config.env("LLM_API_KEY")
-    model = config.env("LLM_MODEL", "gemini-2.0-flash")
+    model = config.env("LLM_MODEL", "gemini-3.8-flash")
     if not key:
         raise LLMUnavailable("LLM_API_KEY not set")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -47,13 +47,25 @@ def _http_generate(prompt: str, system: str, schema: dict, timeout: int = 45) ->
     return {"text": text, "tokens_in": int(um.get("promptTokenCount", 0)), "tokens_out": int(um.get("candidatesTokenCount", 0))}
 
 
+# Published list prices per 1M tokens (Google AI pricing page, introductory rate to 31 Dec 2026).
+LIST_PRICES = {"gemini-3.8-flash": (0.75, 3.75)}
+
+
+def prices() -> tuple[float, float]:
+    pin, pout = config.env_float("LLM_PRICE_IN_PER_M"), config.env_float("LLM_PRICE_OUT_PER_M")
+    if pin or pout:
+        return pin, pout
+    return LIST_PRICES.get(config.env("LLM_MODEL", "gemini-3.8-flash"), (0.0, 0.0))
+
+
 def cost_usd(tin: int, tout: int) -> float:
-    return tin / 1e6 * config.env_float("LLM_PRICE_IN_PER_M") + tout / 1e6 * config.env_float("LLM_PRICE_OUT_PER_M")
+    pin, pout = prices()
+    return (tin or 0) / 1e6 * pin + (tout or 0) / 1e6 * pout
 
 
 def call_llm(prompt: str, system: str, schema: dict, purpose: str, news_id: int | None = None) -> dict:
     """Call the model, log prompt/reply/tokens/cost to llm_calls, return parsed JSON. Raises LLMUnavailable."""
-    model = config.env("LLM_MODEL", "gemini-2.0-flash")
+    model = config.env("LLM_MODEL", "gemini-3.8-flash")
     row = {"ts": timeutil.iso(), "purpose": purpose, "model": model, "prompt": f"[system] {system}\n[user] {prompt}",
            "reply": None, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "ok": 0, "error": None, "news_id": news_id}
     try:

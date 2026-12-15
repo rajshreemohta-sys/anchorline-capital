@@ -27,6 +27,8 @@ def exit_reason(t: dict, price: float, cfg: dict, ctx: dict, broker) -> str | No
         return "friday_flatten"
     if ctx["today"] == config.PILOT_LAST_DAY and mtc is not None and mtc <= config.FRIDAY_FLATTEN_MINUTES_BEFORE_CLOSE:
         return "friday_flatten"
+    if cfg.get("close_all_before") and (t.get("config_version") or 0) < cfg["close_all_before"]:
+        return "email_instruction"
     pnl_pct = (price - t["fill_price"]) / t["fill_price"] * 100 if t["fill_price"] else 0.0
     if pnl_pct <= -cfg["stop_loss_pct"]:
         return "stop"

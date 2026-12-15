@@ -1,5 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Brief and rubric, Anchorline Capital{% endblock %}
+{% block title %}Brief and rubric, Anchorline Capital
+<h2 id="assumptions">Assumptions</h2>
+<p class="meta">Where the brief leaves room for interpretation, this is how the system reads it. <span class="badge met">brief</span> means it follows the brief's own words; <span class="badge on-track">our choice</span> means it is a design decision of ours.</p>
+<div class="card tablebox"><div class="scroll"><table class="rubric">
+<thead><tr><th>Topic</th><th>What the system assumes</th><th>Basis</th><th>Changeable by email</th></tr></thead><tbody>
+{% for topic, text, basis, emailable in assumptions %}<tr>
+  <td><b>{{ topic }}</b></td><td>{{ text }}</td>
+  <td>{% if basis == 'brief' %}<span class="badge met">brief</span>{% else %}<span class="badge on-track">our choice</span>{% endif %}</td>
+  <td>{{ 'Yes' if emailable else 'No' }}</td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}
 {% block content %}
 <section class="pagehead"><h1>Brief &amp; rubric</h1><p>Each requirement from the Anchorline Capital brief, checked live against the system's own records. The pilot runs 14 to 18 December 2026.</p></section>
 <div class="kpis">
@@ -17,4 +28,15 @@
 </tr>{% endfor %}
 </tbody></table></div></div>
 <p class="meta">"Waiting" means the requirement depends on something that has not happened yet, such as a trade closing or Karthik's email. Statuses update on every page load.</p>
+
+<h2 id="assumptions">Assumptions</h2>
+<p class="meta">Where the brief leaves room for interpretation, this is how the system reads it. <span class="badge met">brief</span> means it follows the brief's own words; <span class="badge on-track">our choice</span> means it is a design decision of ours.</p>
+<div class="card tablebox"><div class="scroll"><table class="rubric">
+<thead><tr><th>Topic</th><th>What the system assumes</th><th>Basis</th><th>Changeable by email</th></tr></thead><tbody>
+{% for topic, text, basis, emailable in assumptions %}<tr>
+  <td><b>{{ topic }}</b></td><td>{{ text }}</td>
+  <td>{% if basis == 'brief' %}<span class="badge met">brief</span>{% else %}<span class="badge on-track">our choice</span>{% endif %}</td>
+  <td>{{ 'Yes' if emailable else 'No' }}</td>
+</tr>{% endfor %}
+</tbody></table></div></div>
 {% endblock %}

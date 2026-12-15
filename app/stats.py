@@ -80,7 +80,8 @@ def daily_costs(days: int = 7) -> list[dict]:
         d["calls"] += 1
         d["tokens_in"] += r["tokens_in"] or 0
         d["tokens_out"] += r["tokens_out"] or 0
-        d["llm_usd"] += r["cost_usd"] or 0.0
+        from . import decide
+        d["llm_usd"] += decide.cost_usd(r["tokens_in"], r["tokens_out"])
     today = timeutil.today_et().isoformat()
     by.setdefault(today, {"day": today, "calls": 0, "tokens_in": 0, "tokens_out": 0, "llm_usd": 0.0})
     out = []
@@ -212,7 +213,8 @@ def compliance() -> list[dict]:
 
     costs = daily_costs(1)
     c0 = costs[0] if costs else {"calls": 0, "total_usd": 0.0, "tokens_in": 0, "tokens_out": 0}
-    priced = config.env_float("LLM_PRICE_IN_PER_M") > 0 or config.env_float("LLM_PRICE_OUT_PER_M") > 0
+    from . import decide
+    priced = any(decide.prices())
     add("Daily running cost shown to Karthik", "the cost of running the system each day",
         "met" if priced else "failing",
         (f"Today: {c0['calls']} model calls, {c0['tokens_in']:,} / {c0['tokens_out']:,} tokens, ${c0['total_usd']:.4f}."
