@@ -47,7 +47,12 @@ def _plan_for_open(max_preview: int = 4) -> list[str]:
             except Exception:
                 d = None
         if d:
-            lines.append(f"- {d.ticker}: leaning to buy if it passes the rules (model confidence {d.confidence:.2f}). {d.thesis}")
+            min_conf = float(configstore.active().get("min_confidence", 0.5))
+            if d.confidence >= min_conf:
+                lead = f"leaning to buy if it passes every rule (model confidence {d.confidence:.2f})"
+            else:
+                lead = f"watching only, below the {min_conf:.2f} confidence bar so it will not be bought (model confidence {d.confidence:.2f})"
+            lines.append(f"- {d.ticker}: {lead}. {d.thesis}")
         else:
             lines.append(f"- {', '.join(c['tickers'])}: will be assessed at the open ({c['source']}, weight {c['weight']:.2f}): {c['headline'][:140]}")
         lines.append(f"    Link: {c['url']}")

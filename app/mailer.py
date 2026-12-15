@@ -9,21 +9,33 @@ from email.message import EmailMessage
 from . import config, db, timeutil
 
 
+def _smtp_once(host: str, port: int, user: str, pw: str, msg: EmailMessage) -> None:
+    ctx = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as s:
+            s.login(user, pw)
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=20) as s:
+            s.starttls(context=ctx)
+            s.login(user, pw)
+            s.send_message(msg)
+
+
 def _smtp_send(msg: EmailMessage) -> None:
+    """Try the configured port, then the other Gmail port (465 SSL <-> 587 STARTTLS) in case one is blocked."""
     host = config.env("SMTP_HOST", "smtp.gmail.com")
     port = int(config.env("SMTP_PORT", "465") or 465)
     user = config.env("MAIL_ADDRESS")
     pw = config.env("MAIL_APP_PASSWORD")
-    ctx = ssl.create_default_context()
-    if port == 465:
-        with smtplib.SMTP_SSL(host, port, context=ctx, timeout=30) as s:
-            s.login(user, pw)
-            s.send_message(msg)
-    else:
-        with smtplib.SMTP(host, port, timeout=30) as s:
-            s.starttls(context=ctx)
-            s.login(user, pw)
-            s.send_message(msg)
+    last = None
+    for p in (port, 587 if port == 465 else 465):
+        try:
+            return _smtp_once(host, p, user, pw, msg)
+        except (OSError, smtplib.SMTPException) as e:
+            last = e
+            db.log_event("mail", f"smtp port {p} failed: {config.scrub(e)[:120]}", "warn")
+    raise last
 
 
 transport = _smtp_send  # tests replace this
