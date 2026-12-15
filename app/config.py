@@ -8,6 +8,25 @@ import os
 import re
 from datetime import date
 
+def _load_dotenv() -> None:
+    """Local runs only: read .env if present. Real environment variables always win. Skipped in tests."""
+    if os.environ.get("ANCHORLINE_TEST") == "1":
+        return
+    f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if not os.path.exists(f):
+        return
+    for line in open(f, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        v = v.strip().strip('"').strip("'")
+        if v and k.strip() not in os.environ:
+            os.environ[k.strip()] = v
+
+
+_load_dotenv()
+
 # --- constants (not env, not changeable by email) -------------------------------------------
 REPORT_TO = "squad_1@pg27.mesaschool.co"
 ALLOWED_SENDER = "squad_1@pg27.mesaschool.co"
