@@ -242,7 +242,8 @@ ASSUMPTIONS = [
     ("Long only", "The system only buys and then sells. It never short-sells.", "ours", False),
     ("One position per stock", "A stock already held is not bought again until it is sold.", "ours", False),
     ("Specific news event", "Every buy is tied to one news item or filing about that company, with its link stored. "
-     "The AI model must rate it at least 0.50 confidence, otherwise no trade.", "brief", True),
+     "The AI model must rate it at least 0.70 confidence (raised from 0.50 on 15 Dec to take only strong news), "
+     "otherwise no trade.", "brief", True),
     ("What it reads", "60 large US companies, from 6 sources: SEC EDGAR 8-K filings (starting trust 0.90), Alpaca news "
      "(0.70), PR Newswire (0.65), CNBC (0.60), MarketWatch (0.55), Yahoo Finance (0.50).", "ours", False),
     ("Learning from results", "After a trade closes, its source's trust weight rises by 0.05 on a gain above 1% and "

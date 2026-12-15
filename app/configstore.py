@@ -56,6 +56,9 @@ def banner(cfg: dict | None = None) -> str:
     if cfg["_source"] == "email":
         when = timeutil.fmt_ist(cfg["_applied_at"])
         text = f"Active config v{v}, changed {when} by email."
+    elif cfg["_source"] == "operator":
+        when = timeutil.fmt_ist(cfg["_applied_at"])
+        text = f"Active config v{v}, set by the team {when}."
     else:
         text = f"Active config v{v} (defaults)."
     extra = []
