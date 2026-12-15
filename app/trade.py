@@ -28,7 +28,7 @@ def place_buy(item: dict, decision, notional: float, cfg: dict, broker=None) -> 
         db.log_event("trade", f"order rejected by broker for {decision.ticker}: {config.scrub(e)[:200]}", "error")
         return None
     for _ in range(14):
-        if order["status"] in TERMINAL or (order["status"] == "partially_filled" and order["filled_qty"] > 0):
+        if order["status"] in TERMINAL:
             break
         time.sleep(1.5)
         order = broker.get_order_by_client_id(tid) or order
@@ -39,7 +39,7 @@ def finalize_entry(tid: str, order: dict) -> str | None:
     p = db.one("SELECT * FROM pending_orders WHERE client_order_id = ?", (tid,))
     if not p:
         return tid if db.one("SELECT id FROM trades WHERE id = ?", (tid,)) else None
-    if order["filled_qty"] > 0 and order.get("filled_avg_price"):
+    if order["filled_qty"] > 0 and order.get("filled_avg_price") and order["status"] in TERMINAL:
         c = db.jload(p["context"], {})
         row = {
             "id": tid, "ts_open": timeutil.iso(), "ticker": p["ticker"], "side": "buy", "qty": order["filled_qty"],
@@ -82,7 +82,7 @@ def reconcile(broker=None) -> list[dict]:
                 db.execute("DELETE FROM pending_orders WHERE client_order_id = ?", (p["client_order_id"],))
                 _discrepancy("pending_order_missing", f"{p['ticker']} {p['client_order_id']} not found at broker")
             continue
-        if o["status"] in TERMINAL or (o["status"] == "partially_filled" and o["filled_qty"] > 0):
+        if o["status"] in TERMINAL:
             finalize_entry(p["client_order_id"], o)
 
     # 2. exits that were submitted but not yet seen filled
@@ -113,7 +113,8 @@ def reconcile(broker=None) -> list[dict]:
                 _discrepancy("position_missing", f"{t['ticker']} trade {t['id']} not held at broker, no sell found")
         elif abs(pos["qty"] - t["qty"]) > max(1e-6, 0.005 * t["qty"]):
             _discrepancy("qty_mismatch", f"{t['ticker']} ours {t['qty']:.4f} broker {pos['qty']:.4f}")
-            db.execute("UPDATE trades SET qty = ? WHERE id = ?", (pos["qty"], t["id"]))
+            db.execute("UPDATE trades SET qty = ?, notional = ? WHERE id = ?",
+                       (pos["qty"], round(pos["qty"] * (t["fill_price"] or 0), 2), t["id"]))
 
     # 4. positions at the broker we know nothing about
     ours = {r["ticker"] for r in db.query("SELECT ticker FROM trades WHERE status IN ('open','closing')")}
