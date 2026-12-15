@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: anchorline-capital
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - {key: PYTHON_VERSION, value: 3.12.7}
+      - {key: ALPACA_BASE_URL, value: "https://paper-api.alpaca.markets"}
+      - {key: SMTP_HOST, value: smtp.gmail.com}
+      - {key: SMTP_PORT, value: "465"}
+      - {key: IMAP_HOST, value: imap.gmail.com}
+      - {key: ALPACA_KEY, sync: false}
+      - {key: ALPACA_SECRET, sync: false}
+      - {key: DATABASE_URL, sync: false}
+      - {key: LLM_API_KEY, sync: false}
+      - {key: LLM_MODEL, sync: false}
+      - {key: MAIL_ADDRESS, sync: false}
+      - {key: MAIL_APP_PASSWORD, sync: false}
+      - {key: TICK_TOKEN, sync: false}
+      - {key: LLM_PRICE_IN_PER_M, sync: false}
+      - {key: LLM_PRICE_OUT_PER_M, sync: false}
+      - {key: HOSTING_USD_PER_MONTH, sync: false}
+      - {key: EDGAR_USER_AGENT, sync: false}
+      - {key: PUBLIC_BASE_URL, sync: false}

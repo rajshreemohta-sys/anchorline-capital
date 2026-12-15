@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pnl, chart_card, links %}
+{% block title %}Karthik, Anchorline Capital{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="stat glass-clear reveal"><div class="label">Portfolio value</div><div class="val">${{ '{:,.2f}'.format(p.equity) }}</div></div>
+  <div class="stat glass-clear reveal"><div class="label">P&amp;L since start</div><div class="val">{{ pnl(p.pnl) }} <small>({{ p.pnl_pct | pct }})</small></div></div>
+  <div class="stat glass-clear reveal"><div class="label">Round trips</div><div class="val">{{ p.closed_count }} / {{ p.target }}</div></div>
+  <div class="stat glass-clear reveal"><div class="label">Open / cash</div><div class="val">{{ p.open_count }} <small>/ ${{ '{:,.0f}'.format(p.cash) }}</small></div></div>
+</div>
+<div class="grid">
+  <div class="stat glass-clear reveal"><div class="label">Last heartbeat</div><div class="val">{{ (health.last_tick_age_s ~ "s ago") if health.last_tick_age_s is not none else "never" }}</div></div>
+  <div class="stat glass-clear reveal"><div class="label">Last ingest / inbox</div><div class="val">{{ (health.last_ingest_age_s ~ "s") if health.last_ingest_age_s is not none else "never" }} / {{ (health.last_inbox_poll_age_s ~ "s") if health.last_inbox_poll_age_s is not none else "never" }}</div></div>
+</div>
+
+<h2>Open positions</h2>
+<div class="glass-dense tablebox reveal"><div class="scroll">
+{% if p.open %}<table><thead><tr><th>Ticker</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Now</th><th class="num">Unrealised</th><th class="num">Day</th><th>Status</th></tr></thead><tbody>
+{% for t in p.open %}<tr><td><b>{{ t.ticker }}</b></td><td class="num">{{ '%.3f' | format(t.qty) }}</td><td class="num">{{ '%.2f' | format(t.fill_price) }}</td>
+<td class="num">{{ '%.2f' | format(t.current_price) if t.current_price else 'n/a' }}</td><td class="num">{{ pnl(t.unrealized_pct, '%') }}</td><td class="num">{{ t.days_held }} of {{ cfg.max_hold_days }}</td><td>{{ t.status }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">Nothing is open.</div>{% endif %}</div></div>
+
+<h2>Every trade</h2>
+<div class="glass-dense tablebox reveal"><div class="scroll">
+{% if trades %}<table><thead><tr><th>Ticker</th><th>Side</th><th class="num">Size (USD)</th><th class="num">Fill</th><th>Time (IST)</th><th>Reason</th><th>Links</th><th class="num">Cfg</th><th>Exit</th><th class="num">P&amp;L</th></tr></thead><tbody>
+{% for t in trades %}<tr><td><b>{{ t.ticker }}</b></td><td>{{ t.side }}</td><td class="num">{{ '{:,.0f}'.format(t.notional) }}</td><td class="num">{{ '%.2f' | format(t.fill_price) }}</td>
+<td>{{ t.ts_open | ist }}</td>
+<td class="reason">{{ t.reason }}<br><span class="tag">{{ labels.get(t.source, t.source) }}</span> {{ t.headline }}</td>
+<td>{{ links(t) }}</td><td class="num">v{{ t.config_version }}</td>
+<td>{% if t.status == 'closed' %}{{ t.exit_reason | replace('_', ' ') }}<br><span class="tag">{{ t.exit_ts | ist }}, {{ t.days_held }}d</span>{% else %}<span class="tag">{{ t.status }}</span>{% endif %}</td>
+<td class="num">{% if t.status == 'closed' %}{{ pnl(t.pnl_pct, '%') }}<br>{{ pnl(t.pnl_usd) }}{% else %}open{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No trades yet.</div>{% endif %}</div></div>
+
+<h2>Rejections (the rules at work)</h2>
+<div class="glass-dense tablebox reveal"><div class="scroll">
+{% if rejections %}<table><thead><tr><th>Time (IST)</th><th>Ticker</th><th>Rule</th><th>Values</th><th class="num">Cfg</th></tr></thead><tbody>
+{% for r in rejections %}<tr><td>{{ r.ts | ist }}</td><td>{{ r.ticker }}</td><td>{{ r.failed | join(', ') | replace('_', ' ') }}</td>
+<td class="reason">{% for k, v in r['values'].items() %}<span class="tag">{{ k | replace('_', ' ') }}: {{ v }}</span> {% endfor %}</td><td class="num">v{{ r.config_version }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No rejections yet.</div>{% endif %}</div></div>
+
+<h2>Daily running cost</h2>
+<div class="glass-dense tablebox reveal"><div class="scroll"><table><thead><tr><th>Day (ET)</th><th class="num">LLM calls</th><th class="num">Tokens in / out</th><th class="num">LLM USD</th><th class="num">Hosting USD</th><th class="num">Total USD</th></tr></thead><tbody>
+{% for c in costs %}<tr><td>{{ c.day }}</td><td class="num">{{ c.calls }}</td><td class="num">{{ c.tokens_in }} / {{ c.tokens_out }}</td><td class="num">{{ '%.4f' | format(c.llm_usd) }}</td><td class="num">{{ '%.4f' | format(c.hosting_usd) }}</td><td class="num">{{ '%.4f' | format(c.total_usd) }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+
+<h2>Source trust</h2>
+<div class="cols">
+<div class="glass-dense tablebox reveal"><div class="scroll"><table><thead><tr><th>Source</th><th class="num">Weight</th><th>Updated</th></tr></thead><tbody>
+{% for w in weights %}<tr><td>{{ labels.get(w.source, w.source) }}</td><td class="num"><b>{{ '%.2f' | format(w.weight) }}</b></td><td>{{ w.updated_at | ist }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="glass-dense tablebox reveal"><div class="scroll">{% if whist %}<table><thead><tr><th>When</th><th>Source</th><th class="num">Change</th><th>Why</th></tr></thead><tbody>
+{% for h in whist %}<tr><td>{{ h.ts | ist }}</td><td>{{ labels.get(h.source, h.source) }}</td><td class="num">{{ '%.2f' | format(h.old_weight) }} to {{ '%.2f' | format(h.new_weight) }}</td><td>{{ h.note }}<br><span class="tag">trade {{ h.trade_id }}</span></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No weight changes yet. They move after trades close: better than +1% adds 0.05, worse than -1% subtracts 0.08.</div>{% endif %}</div></div>
+</div>
+
+<h2>Feeds, config and mail</h2>
+<div class="cols">
+<div class="glass-dense tablebox reveal"><div class="scroll"><table><thead><tr><th>Feed</th><th>State</th><th>Last OK</th></tr></thead><tbody>
+{% for f in feeds %}<tr><td>{{ labels.get(f.source, f.source) }}</td><td>{{ 'alive' if f.ok else 'down' }}{% if not f.ok and f.last_error %}<br><span class="tag">{{ f.last_error[:80] }}</span>{% endif %}</td><td>{{ f.last_ok | ago }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="glass-dense tablebox reveal"><div class="scroll"><table><thead><tr><th>Config</th><th>Applied</th><th>Change</th></tr></thead><tbody>
+{% for c in configs %}<tr><td>v{{ c.version }}</td><td>{{ c.applied_at | ist }}</td><td>{{ c.summary }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="glass-dense tablebox reveal"><div class="scroll">{% if emails %}<table><thead><tr><th>Inbound</th><th>From</th><th>Status</th></tr></thead><tbody>
+{% for e in emails %}<tr><td>{{ e.ts | ist }}</td><td>{{ e.sender }}</td><td>{{ e.status | replace('_', ' ') }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No inbound email yet.</div>{% endif %}</div></div>
+</div>
+{{ chart_card(chart, "Portfolio value over time") }}
+{% if discrepancies %}<h2>Reconciliation notes</h2><div class="glass-dense tablebox"><div class="scroll"><table><tbody>{% for d in discrepancies %}<tr><td>{{ d.ts | ist }}</td><td>{{ d.kind }}</td><td>{{ d.detail }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+<div class="meta">Logs: <a href="/export">/export</a> (JSON) &middot; <a href="/health">/health</a></div>
+{% endblock %}

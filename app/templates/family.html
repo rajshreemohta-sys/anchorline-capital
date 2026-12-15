@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chart_card %}
+{% block title %}Family {{ n }}, Anchorline Capital{% endblock %}
+{% block content %}
+<div class="hero glass-clear reveal">
+  <h1>Family {{ n }}: your share (1 of 14)</h1>
+  <div class="big" data-count="{{ sh.value }}" data-dec="2" data-pre="$">${{ '{:,.2f}'.format(sh.value) }}</div>
+  <div class="sub {{ 'pos' if sh.pnl > 0 else ('neg' if sh.pnl < 0 else 'flat') }}">{{ sh.pnl | money(true) }} USD ({{ sh.pnl_pct | pct }}) since your starting share of ${{ '{:,.2f}'.format(sh.start) }}</div>
+</div>
+{{ chart_card(chart, "Your share's value over time") }}
+<h2>Recent activity, in plain language</h2>
+<div class="glass-dense tablebox reveal">
+  {% if recent %}<div class="scroll"><table>
+    <thead><tr><th>When</th><th>What happened</th><th>Why we bought</th><th>News</th></tr></thead>
+    <tbody>{% for t in recent %}<tr>
+      <td>{{ (t.exit_ts if t.status == 'closed' else t.ts_open) | ist }}</td>
+      <td>{{ t.plain }}</td><td class="reason">{{ t.reason }}</td>
+      <td><a href="{{ t.url }}" target="_blank" rel="noopener">Read the news</a></td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<div class="empty">No trades yet. A quiet day is fine: the system only trades when there is a clear news reason.</div>{% endif %}
+</div>
+<div class="meta">Other families: {% for i in range(1, 15) %}<a href="/family/{{ i }}">{{ i }}</a> {% endfor %}</div>
+{% endblock %}

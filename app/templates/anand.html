@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chart_card %}
+{% block title %}Mr Anand, Anchorline Capital{% endblock %}
+{% block content %}
+<div class="hero glass-clear reveal">
+  <h1>Portfolio value</h1>
+  <div class="big" data-count="{{ p.equity }}" data-dec="2" data-pre="$">${{ '{:,.2f}'.format(p.equity) }}</div>
+  <div class="sub {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else 'flat') }}">
+    <span data-count="{{ p.pnl }}" data-dec="2" data-sign="1" data-pre="$">{{ p.pnl | money(true) }}</span> USD
+    ({{ p.pnl_pct | pct }}) since the $100,000 start
+  </div>
+</div>
+<div class="hero glass-clear reveal">
+  <h1>Completed round trips</h1>
+  <div class="big"><span data-count="{{ p.closed_count }}">{{ p.closed_count }}</span> / {{ p.target }}</div>
+  <div class="progress"><i data-progress="{{ [100, (p.closed_count / p.target * 100) | round(1)] | min }}"></i></div>
+  <div class="sub">{{ p.wins }} of {{ p.closed_count }} closed trades were profitable.</div>
+</div>
+{{ chart_card(chart, "Portfolio value over time") }}
+<div class="glass-clear hero reveal"><h1>Right now</h1><div class="sub">{{ line }}</div></div>
+{% endblock %}

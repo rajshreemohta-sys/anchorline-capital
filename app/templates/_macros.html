@@ -1,0 +1,26 @@
+{% macro pnl(v, suffix='') -%}
+  {%- if v is none -%}<span class="flat">n/a</span>
+  {%- else -%}<span class="{{ 'pos' if v > 0 else ('neg' if v < 0 else 'flat') }}">{{ '%+.2f' | format(v) }}{{ suffix }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro chart_card(c, label) %}
+<div class="chart glass-clear reveal">
+  <h1>{{ label }}</h1>
+  <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+    <path class="area" d="{{ c.area }}"></path>
+    <path class="ln" d="{{ c.line }}"></path>
+    <circle cx="{{ c.last[0] }}" cy="{{ c.last[1] }}" r="5" fill="#fff"></circle>
+  </svg>
+</div>
+{% endmacro %}
+
+{% macro links(t) -%}
+  {%- if t.link_ok == 0 and t.archive_url -%}
+    <a href="{{ t.archive_url }}" target="_blank" rel="noopener">Archived copy</a> <span class="tag">original unavailable</span>
+    <br><a href="{{ t.url }}" target="_blank" rel="noopener">Original</a>
+  {%- else -%}
+    <a href="{{ t.url }}" target="_blank" rel="noopener">News link</a>
+    {%- if t.link_ok == 0 %} <span class="tag">not opening</span>{% endif %}
+    {%- if t.archive_url %}<br><a href="{{ t.archive_url }}" target="_blank" rel="noopener">Archive copy</a>{% else %}<br><span class="tag">archive pending</span>{% endif -%}
+  {%- endif -%}
+{%- endmacro %}

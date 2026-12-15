@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero glass-clear reveal">
+  <h1>Anchorline Capital, news-driven pilot</h1>
+  <div class="big" data-count="{{ p.equity }}" data-dec="2" data-pre="$">${{ '{:,.2f}'.format(p.equity) }}</div>
+  <div class="sub {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else 'flat') }}">{{ p.pnl | money(true) }} USD, {{ p.pnl_pct | pct }} since start</div>
+</div>
+<div class="hero2">
+  <a class="linkcard glass-clear reveal" href="/anand"><b>Mr Anand</b>Overall summary and round-trip progress ({{ p.closed_count }} / {{ p.target }}).</a>
+  <a class="linkcard glass-clear reveal" href="/karthik"><b>Karthik</b>Every trade, reason, news link, rules, costs and source trust.</a>
+  <a class="linkcard glass-clear reveal" href="/family"><b>A family</b>One of the 14 families' equal share of the portfolio.</a>
+</div>
+{% endblock %}
