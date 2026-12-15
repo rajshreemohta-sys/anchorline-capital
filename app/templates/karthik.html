@@ -43,7 +43,7 @@
 {% for c in costs %}<tr><td>{{ c.day }}</td><td class="num">{{ c.calls }}</td><td class="num">{{ c.tokens_in }} / {{ c.tokens_out }}</td><td class="num">{{ '%.4f' | format(c.llm_usd) }}</td><td class="num">{{ '%.4f' | format(c.hosting_usd) }}</td><td class="num">{{ '%.4f' | format(c.total_usd) }}</td></tr>{% endfor %}
 </tbody></table></div></div>
 
-<h2>Source trust</h2>
+<h2 id="trust">Source trust</h2>
 <div class="cols">
 <div class="glass-dense tablebox reveal"><div class="scroll"><table><thead><tr><th>Source</th><th class="num">Weight</th><th>Updated</th></tr></thead><tbody>
 {% for w in weights %}<tr><td>{{ labels.get(w.source, w.source) }}</td><td class="num"><b>{{ '%.2f' | format(w.weight) }}</b></td><td>{{ w.updated_at | ist }}</td></tr>{% endfor %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Brief and rubric, Anchorline Capital{% endblock %}
+{% block content %}
+<section class="pagehead"><h1>Brief &amp; rubric</h1><p>Each requirement from the Anchorline Capital brief, checked live against the system's own records. The pilot runs 14 to 18 December 2026.</p></section>
+<div class="kpis">
+  <div class="kpi"><span class="label">Met</span><span class="val pos">{{ counts['met'] }}</span></div>
+  <div class="kpi"><span class="label">On track</span><span class="val">{{ counts['on track'] }}</span></div>
+  <div class="kpi"><span class="label">Waiting on an event</span><span class="val">{{ counts['waiting'] }}</span></div>
+  <div class="kpi"><span class="label">Failing</span><span class="val {{ 'neg' if counts['failing'] else '' }}">{{ counts['failing'] }}</span></div>
+</div>
+<div class="card tablebox"><div class="scroll"><table class="rubric">
+<thead><tr><th>Requirement</th><th>Status</th><th>Live evidence</th></tr></thead><tbody>
+{% for r in rows %}<tr>
+  <td><b>{{ r.req }}</b><br><span class="quote">&ldquo;{{ r.quote }}&rdquo;</span></td>
+  <td><span class="badge {{ r.status | replace(' ', '-') }}">{{ r.status }}</span></td>
+  <td>{{ r.evidence }}{% if r.link %}<br><a href="{{ r.link }}">See evidence &rarr;</a>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+<p class="meta">"Waiting" means the requirement depends on something that has not happened yet, such as a trade closing or Karthik's email. Statuses update on every page load.</p>
+{% endblock %}

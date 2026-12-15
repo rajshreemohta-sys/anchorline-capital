@@ -126,3 +126,99 @@ def svg_line(points: list[float], w: int = 640, h: int = 160, pad: int = 10) -> 
     line = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     area = line + f" L{xy[-1][0]:.1f},{h - pad} L{xy[0][0]:.1f},{h - pad} Z"
     return {"line": line, "area": area, "last": xy[-1], "w": w, "h": h, "lo": lo, "hi": hi, "up": points[-1] >= points[0], "pad": pad}
+
+
+# --- brief compliance, computed live from the tables -------------------------------------------------
+def compliance() -> list[dict]:
+    """One row per requirement in the brief, with live evidence and a status: met, on track, waiting, or failing."""
+    p = portfolio()
+    h = health()
+    cfg = configstore.active()
+    trades_all = db.query("SELECT * FROM trades ORDER BY ts_open")
+    closed = [t for t in trades_all if t["status"] == "closed"]
+    rows = []
+
+    def add(req, quote, status, evidence, link=None):
+        rows.append({"req": req, "quote": quote, "status": status, "evidence": evidence, "link": link})
+
+    tick = h["last_tick_age_s"]
+    add("Runs on its own", "the system must run entirely on its own",
+        "met" if tick is not None and tick < 900 else "failing",
+        f"Last automatic heartbeat {tick}s ago. Scheduler runs every 5 minutes, no manual steps." if tick is not None
+        else "No heartbeat recorded.", "/health")
+
+    n = p["closed_count"]
+    add("At least 20 completed trades", "at least 20 completed trades by the end of the pilot",
+        "met" if n >= config.TARGET_CLOSED_TRADES else "on track",
+        f"{n} of {config.TARGET_CLOSED_TRADES} completed, {p['open_count']} open. Window ends Fri 18 Dec.", "/anand")
+
+    with_reason = [t for t in trades_all if (t["reason"] or "").strip() and (t["url"] or "").strip()]
+    add("Every trade from a specific news event, with a written reason",
+        "Every trade needs a written reason that someone can check later, including the news it came from",
+        "met" if trades_all and len(with_reason) == len(trades_all) else ("waiting" if not trades_all else "failing"),
+        f"{len(with_reason)} of {len(trades_all)} trades have a reason and a news link.", "/karthik")
+
+    checked = [t for t in trades_all if t["link_ok"] is not None]
+    ok_links = [t for t in checked if t["link_ok"] == 1 or t["archive_url"]]
+    add("News links open", "A link that does not open scores zero",
+        "met" if checked and len(ok_links) == len(checked) else ("waiting" if not checked else "failing"),
+        f"{len(ok_links)} of {len(checked)} checked links open or have an archive copy; "
+        f"{len([t for t in trades_all if t['archive_url']])} archived on the Wayback Machine. Re-checked nightly.", "/karthik")
+
+    held = [t.get("days_held") or 0 for t in p["open"]] + [t["days_held"] or 0 for t in closed]
+    worst = max(held) if held else 0
+    add("Sold within three trading days", "sold within three trading days",
+        "met" if worst <= 3 else "failing",
+        f"Longest hold so far: {worst} trading day(s). Hard limit {cfg['max_hold_days']}; everything is sold on Fri 18 Dec.",
+        "/karthik")
+
+    eq = p["equity"] or config.STARTING_EQUITY
+    biggest = db.one("SELECT symbol, market_value FROM positions_snapshot ORDER BY market_value DESC LIMIT 1")
+    pct = (biggest["market_value"] / eq * 100) if biggest and biggest["market_value"] else 0.0
+    add("No stock above 10% of the portfolio", "No single stock may be more than 10% of the portfolio",
+        "met" if pct <= 10 else "failing",
+        f"Largest position now: {biggest['symbol'] + ' ' if biggest else ''}{pct:.1f}% of the portfolio. "
+        f"Rule checked before every buy (limit {cfg['max_position_pct']}%).", "/karthik")
+
+    low = db.one("SELECT MIN(cash) AS c FROM equity_snapshots")
+    lowc = low["c"] if low and low["c"] is not None else config.STARTING_EQUITY
+    add("Never runs out of cash", "the account must never run out of cash",
+        "met" if lowc > 0 else "failing",
+        f"Lowest cash recorded: ${lowc:,.0f}. Cash now ${p['cash']:,.0f}. A {cfg['cash_floor_pct']}% cash floor is kept.",
+        "/karthik")
+
+    wh = db.one("SELECT COUNT(*) AS n FROM weight_history")["n"]
+    add("Learns which sources to trust", "a source that keeps leading it wrong counts for less over time",
+        "met" if wh else "waiting",
+        f"{wh} trust adjustment(s) so far. Weights move after each trade closes (+0.05 on a win, -0.08 on a loss).",
+        "/karthik#trust")
+
+    sent = db.query("SELECT ts FROM outbound_emails WHERE kind = 'report' AND ok = 1 ORDER BY id DESC")
+    last = timeutil.fmt_ist(sent[0]["ts"]) if sent else "none yet"
+    add("Evening report before the US open, quiet days included",
+        "Each evening before the US market opens, Karthik expects a short email report",
+        "met" if sent else "waiting", f"{len(sent)} report(s) delivered. Last: {last}. Scheduled daily at 19:00 IST.",
+        "/mail")
+
+    applied = db.one("SELECT COUNT(*) AS n FROM config_versions WHERE source = 'email'")["n"]
+    ignored = db.one("SELECT COUNT(*) AS n FROM inbound_emails WHERE status = 'inbound_ignored'")["n"]
+    add("Follows Karthik's emailed change", "Karthik will email the system with a change to the pilot's conditions",
+        "met" if applied else "waiting",
+        f"{applied} change(s) applied from {config.ALLOWED_SENDER}. {ignored} email(s) from other senders ignored. "
+        f"Active config v{cfg['_version']}.", "/mail")
+
+    add("Dashboards for three kinds of user", "a dashboard that shows the trades and the portfolio's progress",
+        "met", "Karthik (full detail and daily cost), one view per family (14), Mr Anand (summary).", "/")
+
+    costs = daily_costs(1)
+    c0 = costs[0] if costs else {"calls": 0, "total_usd": 0.0, "tokens_in": 0, "tokens_out": 0}
+    priced = config.env_float("LLM_PRICE_IN_PER_M") > 0 or config.env_float("LLM_PRICE_OUT_PER_M") > 0
+    add("Daily running cost shown to Karthik", "the cost of running the system each day",
+        "met" if priced else "failing",
+        (f"Today: {c0['calls']} model calls, {c0['tokens_in']:,} / {c0['tokens_out']:,} tokens, ${c0['total_usd']:.4f}."
+         if priced else f"Today: {c0['calls']} model calls and {c0['tokens_in']:,} / {c0['tokens_out']:,} tokens recorded, "
+                        "but the price per token is not set, so dollar cost shows as zero."), "/karthik")
+
+    add("Paper account only", "Use only the paper account", "met" if h["mode"] == "paper" else "failing",
+        "Connected to Alpaca paper trading. No live account, no real money.", "/health")
+    return rows

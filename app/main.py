@@ -166,6 +166,25 @@ def karthik(request: Request):
         page="karthik")
 
 
+@app.get("/mail")
+def mailbox(request: Request):
+    sent = db.query("SELECT * FROM outbound_emails ORDER BY id DESC LIMIT 60")
+    delivered = [m for m in sent if m["ok"] == 1]
+    failed = len([m for m in sent if m["ok"] != 1])
+    inbound = db.query("SELECT * FROM inbound_emails ORDER BY id DESC LIMIT 60")
+    for m in inbound:  # only the authorised sender's messages are shown in full
+        m["show_body"] = (m["sender"] or "").lower() == config.ALLOWED_SENDER.lower()
+    return render(request, "mail.html", delivered=delivered, failed=failed, inbound=inbound,
+                  mailbox=config.env("MAIL_ADDRESS", ""), allowed=config.ALLOWED_SENDER, page="mail")
+
+
+@app.get("/rubric")
+def rubric(request: Request):
+    rows = stats.compliance()
+    counts = {k: len([r for r in rows if r["status"] == k]) for k in ("met", "on track", "waiting", "failing")}
+    return render(request, "rubric.html", rows=rows, counts=counts, page="rubric")
+
+
 # --- ops --------------------------------------------------------------------------------------------
 @app.get("/health")
 def health():

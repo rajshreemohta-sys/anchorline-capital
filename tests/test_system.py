@@ -381,7 +381,7 @@ def test_pages_and_health(env, monkeypatch):
     open_trade(env, monkeypatch)
     jobs.snapshot_equity(env.broker)
     with TestClient(app) as c:
-        for path in ["/", "/karthik", "/family", "/family/7", "/anand", "/health", "/export"]:
+        for path in ["/", "/karthik", "/family", "/family/7", "/anand", "/health", "/export", "/mail", "/rubric"]:
             r = c.get(path)
             assert r.status_code == 200, path
         assert "Active config v1" in c.get("/anand").text

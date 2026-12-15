@@ -109,3 +109,22 @@ td.num, th.num { text-align:right; white-space:nowrap; }
 footer { color:var(--muted); font-size:12px; margin-top:34px; padding-top:14px; border-top:1px solid var(--line); text-align:center; }
 .reveal { opacity:1; transform:none; }
 @media (max-width:560px) { .wrap { padding:14px 10px 44px; } .pagehead h1 { font-size:22px; } .kpi .val, .stat .val { font-size:21px; } header.top nav a { padding:9px 12px; font-size:14.5px; } header.top .inner { padding:12px 14px; } .brand svg { width:38px; height:38px; } .brand b { font-size:19px; } select { min-width:0; width:100%; } .status .stamp { margin-left:0; } .chart svg { height:160px; } }
+
+/* mailbox and rubric */
+details.mail { border-top:1px solid var(--line); }
+details.mail:first-child { border-top:0; }
+details.mail summary { display:flex; gap:12px; align-items:center; padding:12px 16px; cursor:pointer; flex-wrap:wrap; list-style:none; }
+details.mail summary::-webkit-details-marker { display:none; }
+details.mail summary:hover { background:var(--hover); }
+details.mail .when { color:var(--muted); font-size:12.5px; min-width:120px; } details.mail .subj { font-weight:600; color:var(--strong); flex:1; }
+pre { white-space:pre-wrap; word-break:break-word; margin:0; padding:14px 16px; background:var(--panel2); border-top:1px solid var(--line); font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--ink); }
+td details summary { cursor:pointer; color:var(--accent); font-size:12.5px; margin-top:4px; }
+.tag.ok { color:var(--green); border-color:rgba(8,153,129,.35); background:rgba(8,153,129,.08); }
+.muted { color:var(--muted); font-size:12.5px; }
+.quote { color:var(--muted); font-size:12.5px; font-style:italic; }
+table.rubric td:first-child { min-width:260px; max-width:360px; }
+.badge { display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+.badge.met { background:rgba(8,153,129,.12); color:var(--green); }
+.badge.on-track { background:rgba(41,98,255,.10); color:var(--accent); }
+.badge.waiting { background:#f3f0e6; color:#8a6d1f; }
+.badge.failing { background:rgba(242,54,69,.12); color:var(--red); }

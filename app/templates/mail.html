@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Mailbox, Anchorline Capital{% endblock %}
+{% block content %}
+<section class="pagehead"><h1>Mailbox</h1><p>Every report the system has sent and every email it has received. The system mailbox is <b>{{ mailbox }}</b>; reports go to, and condition changes are accepted only from, <b>{{ allowed }}</b>.</p></section>
+<div class="kpis">
+  <div class="kpi"><span class="label">Reports delivered</span><span class="val">{{ delivered | length }}</span></div>
+  <div class="kpi"><span class="label">Failed send attempts (retried)</span><span class="val">{{ failed }}</span></div>
+  <div class="kpi"><span class="label">Emails received</span><span class="val">{{ inbound | length }}</span></div>
+  <div class="kpi"><span class="label">Changes applied by email</span><span class="val">{{ inbound | selectattr('status', 'equalto', 'applied') | list | length }}</span></div>
+</div>
+
+<h2>Sent</h2>
+<div class="card tablebox">
+{% if delivered %}{% for m in delivered %}
+  <details class="mail" {{ 'open' if loop.first }}>
+    <summary><span class="when">{{ m.ts | ist }}</span><span class="subj">{{ m.subject }}</span><span class="tag">to {{ m.to_addr }}</span><span class="tag ok">delivered</span></summary>
+    <pre>{{ m.body }}</pre>
+  </details>
+{% endfor %}{% else %}<div class="empty">No report delivered yet. The first is due at 19:00 IST.</div>{% endif %}
+</div>
+
+<h2>Received</h2>
+<div class="card tablebox"><div class="scroll">
+{% if inbound %}<table><thead><tr><th>Received (IST)</th><th>From</th><th>Subject</th><th>What the system did</th></tr></thead><tbody>
+{% for m in inbound %}<tr>
+  <td>{{ m.ts | ist }}</td><td>{{ m.sender }}</td>
+  <td>{{ m.subject }}{% if m.show_body and m.body %}<details><summary>Show message</summary><pre>{{ m.body }}</pre></details>{% endif %}</td>
+  <td>{% if m.status == 'inbound_ignored' %}<span class="tag">ignored: not from {{ allowed }}</span>
+      {% elif m.status == 'applied' %}<span class="tag ok">applied</span>
+      {% else %}<span class="tag">{{ m.status | replace('_', ' ') }}</span>{% endif %}
+      {% if m.note %}<br><span class="muted">{{ m.note }}</span>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No email received yet.</div>{% endif %}
+</div></div>
+{% endblock %}
