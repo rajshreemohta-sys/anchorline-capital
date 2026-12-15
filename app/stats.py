@@ -125,4 +125,4 @@ def svg_line(points: list[float], w: int = 640, h: int = 160, pad: int = 10) -> 
     xy = [(pad + i * step, h - pad - (v - lo) / span * (h - 2 * pad)) for i, v in enumerate(points)]
     line = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     area = line + f" L{xy[-1][0]:.1f},{h - pad} L{xy[0][0]:.1f},{h - pad} Z"
-    return {"line": line, "area": area, "last": xy[-1], "w": w, "h": h, "lo": lo, "hi": hi}
+    return {"line": line, "area": area, "last": xy[-1], "w": w, "h": h, "lo": lo, "hi": hi, "up": points[-1] >= points[0], "pad": pad}

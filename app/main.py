@@ -74,8 +74,13 @@ templates.env.filters["ago"] = timeutil.ago
 
 def render(request: Request, name: str, **ctx):
     cfg = configstore.active()
+    try:
+        tape = [{"t": x["ticker"], "price": x.get("current_price"), "pct": x.get("unrealized_pct")}
+                for x in stats.portfolio()["open"]]
+    except Exception:
+        tape = []
     base = {"request": request, "banner": configstore.banner(cfg), "paused": cfg["paused"], "cfg": cfg,
-            "now_ist": timeutil.fmt_ist(timeutil.iso())}
+            "now_ist": timeutil.fmt_ist(timeutil.iso()), "tape": tape}
     base.update(ctx)
     return templates.TemplateResponse(request, name, base)
 

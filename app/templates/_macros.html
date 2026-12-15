@@ -4,12 +4,15 @@
 {%- endmacro %}
 
 {% macro chart_card(c, label) %}
-<div class="chart card">
-  <h1>{{ label }}</h1>
-  <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+<div class="chart card {{ 'up' if c.up else 'down' }}">
+  <div class="charthead"><h1>{{ label }}</h1><span class="range">High ${{ '{:,.2f}'.format(c.hi) }} &middot; Low ${{ '{:,.2f}'.format(c.lo) }}</span></div>
+  <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}" preserveAspectRatio="none">
+    {% for k in range(4) %}{% set y = c.pad + k * (c.h - 2 * c.pad) / 3 %}
+    <line class="grid" x1="0" x2="{{ c.w }}" y1="{{ y }}" y2="{{ y }}"></line>
+    <text class="axis" x="{{ c.w - 4 }}" y="{{ y - 3 }}" text-anchor="end">{{ '{:,.0f}'.format(c.hi - k * (c.hi - c.lo) / 3) }}</text>{% endfor %}
     <path class="area" d="{{ c.area }}"></path>
     <path class="ln" d="{{ c.line }}"></path>
-    <circle cx="{{ c.last[0] }}" cy="{{ c.last[1] }}" r="5" class="pt"></circle>
+    <circle cx="{{ c.last[0] }}" cy="{{ c.last[1] }}" r="4.5" class="pt"></circle>
   </svg>
 </div>
 {% endmacro %}
