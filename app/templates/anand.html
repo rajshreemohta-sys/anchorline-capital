@@ -9,11 +9,11 @@
   <div class="kpi"><span class="label">Completed round trips</span><span class="val">{{ p.closed_count }} <small>of {{ p.target }}</small></span></div>
   <div class="kpi"><span class="label">Profitable trades</span><span class="val">{{ p.wins }} <small>of {{ p.closed_count }} closed</small></span></div>
 </div>
+{{ chart_card(chart, "Portfolio value over time") }}
 <div class="hero card">
   <h1>Progress to {{ p.target }} round trips</h1>
   <div class="progress"><i data-progress="{{ [100, (p.closed_count / p.target * 100) | round(1)] | min }}"></i></div>
   <div class="sub">{{ p.closed_count }} of {{ p.target }} completed.</div>
 </div>
-{{ chart_card(chart, "Portfolio value over time") }}
 <div class="hero card"><h1>Right now</h1><div class="sub" style="color:var(--ink)">{{ line }}</div></div>
 {% endblock %}

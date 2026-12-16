@@ -13,6 +13,7 @@
   <div class="stat glass-clear reveal"><div class="label">Last ingest / inbox</div><div class="val">{{ (health.last_ingest_age_s ~ "s") if health.last_ingest_age_s is not none else "never" }} / {{ (health.last_inbox_poll_age_s ~ "s") if health.last_inbox_poll_age_s is not none else "never" }}</div></div>
 </div>
 
+{{ chart_card(chart, "Portfolio value over time") }}
 <h2>Open positions</h2>
 <div class="glass-dense tablebox reveal"><div class="scroll">
 {% if p.open %}<table><thead><tr><th>Ticker</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Now</th><th class="num">Unrealised</th><th class="num">Day</th><th>Status</th></tr></thead><tbody>
@@ -64,7 +65,6 @@
 <div class="glass-dense tablebox reveal"><div class="scroll">{% if emails %}<table><thead><tr><th>Inbound</th><th>From</th><th>Status</th></tr></thead><tbody>
 {% for e in emails %}<tr><td>{{ e.ts | ist }}</td><td>{{ e.sender }}</td><td>{{ e.status | replace('_', ' ') }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No inbound email yet.</div>{% endif %}</div></div>
 </div>
-{{ chart_card(chart, "Portfolio value over time") }}
 {% if discrepancies %}<h2>Reconciliation notes</h2><div class="glass-dense tablebox"><div class="scroll"><table><tbody>{% for d in discrepancies %}<tr><td>{{ d.ts | ist }}</td><td>{{ d.kind }}</td><td>{{ d.detail }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
 <div class="meta">Logs: <a href="/export">/export</a> (JSON) &middot; <a href="/health">/health</a></div>
 {% endblock %}
