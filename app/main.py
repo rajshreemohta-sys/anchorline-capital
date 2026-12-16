@@ -103,10 +103,64 @@ def _families() -> list[dict]:
     return out
 
 
+def _chip(text, cls=""):
+    return {"text": text, "cls": cls}
+
+
+def _home_groups(p: dict, rows: list[dict]) -> list[dict]:
+    open_items = [{"t": t["ticker"], "href": "/karthik", "chips": [
+        _chip(f"{t['unrealized_pct']:+.2f}%" if t.get("unrealized_pct") is not None else "n/a",
+              "pos" if (t.get("unrealized_pct") or 0) > 0 else "neg" if (t.get("unrealized_pct") or 0) < 0 else ""),
+        _chip(f"day {t.get('days_held') or 1}/3")]} for t in p["open"]]
+    closed = db.query("SELECT * FROM trades WHERE status = 'closed' ORDER BY exit_ts DESC LIMIT 17")
+    closed_items = [{"t": f"{t['ticker']} sold", "href": "/karthik", "chips": [
+        _chip(f"{(t['pnl_pct'] or 0):+.2f}%", "pos" if (t["pnl_pct"] or 0) > 0 else "neg"),
+        _chip((t["exit_reason"] or "").replace("_", " "))]} for t in closed]
+    labels = {k: v["label"] for k, v in config.SOURCES.items()}
+    feeds = {f["source"]: f for f in db.query("SELECT * FROM feed_status")}
+    src_items = [{"t": labels.get(w["source"], w["source"]), "href": "/karthik#trust", "chips": [
+        _chip(f"trust {w['weight']:.2f}"),
+        _chip("live" if feeds.get(w["source"], {}).get("ok") else "down",
+              "pos" if feeds.get(w["source"], {}).get("ok") else "neg")]} for w in trust.all_weights()]
+    rule_items = [{"t": r["req"], "href": "/rubric", "chips": [
+        _chip(r["status"], {"met": "pos", "failing": "neg", "waiting": "warn"}.get(r["status"], "info"))]} for r in rows]
+    mails = [{"t": m["subject"], "href": "/mail", "chips": [_chip("sent", "pos" if m["ok"] else "neg")]}
+             for m in db.query("SELECT subject, ok FROM outbound_emails WHERE ok = 1 ORDER BY id DESC LIMIT 6")]
+    mails += [{"t": m["subject"] or "(no subject)", "href": "/mail", "chips": [
+        _chip("applied" if m["status"] == "applied" else "ignored" if m["status"] == "inbound_ignored" else
+              (m["status"] or "").replace("_", " "), "pos" if m["status"] == "applied" else "")]}
+              for m in db.query("SELECT subject, status FROM inbound_emails ORDER BY id DESC LIMIT 10")]
+    share = p["equity"] / config.FAMILIES
+    fam_items = [{"t": f["label"], "href": f"/family/{f['n']}", "chips": [_chip(f"${share:,.0f}")]} for f in _families()]
+    met = len([r for r in rows if r["status"] == "met"])
+    return [
+        {"id": "open", "n": p["open_count"], "label": "Open positions", "icon": "&#9650;", "items": open_items},
+        {"id": "closed", "n": p["closed_count"], "label": f"Completed trades of {p['target']}", "icon": "&#10003;",
+         "items": closed_items},
+        {"id": "sources", "n": len(src_items), "label": "News sources", "icon": "&#9673;", "items": src_items},
+        {"id": "rules", "n": met, "label": f"Brief rules met of {len(rows)}", "icon": "&#9878;", "items": rule_items},
+        {"id": "mail", "n": len(mails), "label": "Emails", "icon": "&#9993;", "items": mails},
+        {"id": "families", "n": config.FAMILIES, "label": "Family views", "icon": "&#8962;", "items": fam_items},
+    ]
+
+
 @app.get("/")
 def index(request: Request):
     p = stats.portfolio()
-    return render(request, "index.html", p=p, families=_families(), page="home")
+    rows = stats.compliance()
+    groups = _home_groups(p, rows)
+    series = [v for _, v in stats.equity_series(400)]
+    step = max(1, len(series) // 36)
+    pts = series[::step][-36:] or [config.STARTING_EQUITY]
+    lo, hi = min(pts), max(pts)
+    bars = [round(12 + 88 * ((v - lo) / (hi - lo) if hi > lo else 0.5)) for v in pts]
+    latest = db.one("SELECT ticker, reason, confidence, source FROM trades ORDER BY ts_open DESC LIMIT 1")
+    cfg = configstore.active()
+    sent = db.one("SELECT COUNT(*) AS n FROM outbound_emails WHERE kind = 'report' AND ok = 1")["n"]
+    return render(request, "index.html", p=p, groups=groups, bars=bars, latest=latest, sent=sent,
+                  met=len([r for r in rows if r["status"] == "met"]), nrules=len(rows), cfgv=cfg["_version"],
+                  labels={k: v["label"] for k, v in config.SOURCES.items()}, families=_families(), page="home",
+                  bodyclass="homepage")
 
 
 @app.get("/anand")

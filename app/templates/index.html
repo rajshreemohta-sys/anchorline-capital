@@ -1,16 +1,111 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="pagehead"><h1>Overview</h1><p>Autonomous, news-driven paper-trading pilot. Choose a view below.</p></section>
-<div class="kpis">
-  <div class="kpi"><span class="label">Portfolio value</span><span class="val">${{ '{:,.2f}'.format(p.equity) }}</span></div>
-  <div class="kpi"><span class="label">P&amp;L since start</span><span class="val {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else '') }}">{{ p.pnl | money(true) }} <small>({{ p.pnl_pct | pct }})</small></span></div>
-  <div class="kpi"><span class="label">Completed round trips</span><span class="val">{{ p.closed_count }} <small>of {{ p.target }}</small></span></div>
-  <div class="kpi"><span class="label">Open positions</span><span class="val">{{ p.open_count }}</span></div>
+<div class="home">
+  <section class="map card" aria-label="Portfolio map">
+    <svg id="map" viewBox="0 0 860 660" role="img" aria-label="Portfolio map: categories and their items">
+      <defs>
+        <radialGradient id="halo"><stop offset="0" stop-color="rgba(95,212,196,.20)"/><stop offset=".55" stop-color="rgba(40,90,85,.12)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+        <radialGradient id="core" cx=".4" cy=".35"><stop offset="0" stop-color="#e9f7f4"/><stop offset=".45" stop-color="{{ '#3ddc97' if p.pnl >= 0 else '#d9a35a' }}"/><stop offset="1" stop-color="#16302d"/></radialGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <circle class="orb-halo" cx="120" cy="330" r="150"/>
+      <circle class="orb-ring" cx="120" cy="330" r="112"/>
+      <circle class="orb-ring" cx="120" cy="330" r="80" stroke-dasharray="2 5"/>
+      <text class="orb-label" x="120" y="226" text-anchor="middle">Anchorline portfolio</text>
+      <text class="orb-sub" x="120" y="246" text-anchor="middle">${{ '{:,.2f}'.format(p.equity) }}</text>
+      <circle class="orb-core" cx="120" cy="330" r="34"/>
+      <text class="orb-val {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else '') }}" x="120" y="408" text-anchor="middle" style="fill:currentColor">{{ p.pnl_pct | pct }} since start</text>
+      <g id="links"></g><g id="nodes"></g><g id="fan"></g><g id="leaves"></g>
+    </svg>
+    <div class="legend"><span>Click a category to see its items. Click an item to open it.</span></div>
+    <div class="mobilelist">
+      {% for g in groups %}<details {{ 'open' if loop.first }}><summary><b>{{ g.n }}</b> {{ g.label }}</summary>
+        {% for it in g['items'] %}<a href="{{ it.href }}">{{ it.t }}{% for c in it.chips %} <span class="tag {{ c.cls }}">{{ c.text }}</span>{% endfor %}</a>{% else %}<span class="muted">Nothing yet.</span>{% endfor %}
+      </details>{% endfor %}
+    </div>
+  </section>
+
+  <aside class="side card">
+    <div class="kind"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b86a" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v13M8 7h8M5 13c0 4 3 7 7 7s7-3 7-7"/></svg>Portfolio overview</div>
+    <h3>Anchorline Capital<span>News-driven paper-trading pilot, 14 to 18 Dec 2026</span></h3>
+    <div class="box statusbox">
+      <div><span class="pill {{ 'paused' if paused }}">{{ 'Paused' if paused else 'Active' }}</span>
+        <small>Config v{{ cfgv }}. Last update<br>{{ now_ist }}</small></div>
+      <a class="btn" href="/karthik">Explore details &rsaquo;</a>
+    </div>
+    <div class="box retbox {{ 'up' if p.pnl >= 0 else '' }}">
+      <div class="row"><span class="lbl">Return since start</span><span class="tag">Paper</span></div>
+      <div class="bot">
+        <div><div class="big">{{ '%+.2f' | format(p.pnl_pct) }}%</div>
+          <div class="delta {{ 'pos' if p.pnl > 0 else ('neg' if p.pnl < 0 else '') }}">{{ p.pnl | money(true) }} USD on $100,000</div></div>
+        <div class="bars" aria-hidden="true">{% for b in bars %}<i style="height:{{ b }}%"></i>{% endfor %}</div>
+      </div>
+    </div>
+    <div class="tiles">
+      <a class="tile" href="/karthik"><b>{{ p.open_count }}</b><span>Open positions</span></a>
+      <a class="tile" href="/anand"><b>{{ p.closed_count }}<small class="muted">/{{ p.target }}</small></b><span>Completed trades</span></a>
+      <a class="tile" href="/mail"><b>{{ sent }}</b><span>Reports sent</span></a>
+      <a class="tile" href="/rubric"><b>{{ met }}<small class="muted">/{{ nrules }}</small></b><span>Brief rules met</span></a>
+    </div>
+    <div class="ai">
+      <h4><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#5fd4c4" stroke-width="1.8"><path d="M3 17l5-6 4 4 8-9"/></svg>AI analysis: latest trade</h4>
+      <div class="box">{% if latest %}<b>{{ latest.ticker }} &middot; confidence {{ '%.2f' | format(latest.confidence or 0) }} &middot; {{ labels.get(latest.source, latest.source) }}</b><p>{{ latest.reason }}</p>
+      {% else %}<b>No trade yet</b><p>The system buys only when a news item is strong enough to pass every rule.</p>{% endif %}</div>
+    </div>
+  </aside>
 </div>
+
 <h2>Dashboards</h2>
-<div class="portals">
-  <a class="portal" href="/anand"><span class="ptag">Executive</span><b>Mr Anand</b><span>Portfolio value, round-trip progress and a plain summary of what is happening now.</span><i>Open dashboard &rarr;</i></a>
-  <a class="portal" href="/karthik"><span class="ptag">Operations</span><b>Karthik</b><span>Every trade with its reason and news link, rule rejections, costs, source trust and system health.</span><i>Open dashboard &rarr;</i></a>
-  <a class="portal" href="/family"><span class="ptag">Families</span><b>Family dashboards</b><span>Each of the {{ families | length }} families has its own page showing its equal share of the portfolio.</span><i>Choose a family &rarr;</i></a>
+<div class="views">
+  <a class="portal" href="/anand"><span class="ptag">Executive</span><b>Mr Anand</b><span>Overall performance and progress to 20 completed trades.</span><i>Open &rarr;</i></a>
+  <a class="portal" href="/karthik"><span class="ptag">Operations</span><b>Karthik</b><span>Every trade, its reason and news link, rule checks, daily cost and source trust.</span><i>Open &rarr;</i></a>
+  <a class="portal" href="/family"><span class="ptag">Families</span><b>Family views</b><span>Each of the 14 families' equal share of the portfolio.</span><i>Choose a family &rarr;</i></a>
 </div>
+
+<script type="application/json" id="mapdata">{{ groups | tojson }}</script>
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg", data = JSON.parse(document.getElementById("mapdata").textContent);
+  var OX = 120, OY = 330, BX = 270, BW = 168, BH = 60, top = 60, gap = (600 - 2 * 0) / data.length;
+  function el(tag, attrs, parent, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+  function cy(i) { return 30 + gap * (i + 0.5); }
+  var links = document.getElementById("links"), nodes = document.getElementById("nodes"), fan = document.getElementById("fan"), leaves = document.getElementById("leaves");
+  var active = 0;
+  function trunc(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function draw() {
+    links.innerHTML = ""; nodes.innerHTML = ""; fan.innerHTML = ""; leaves.innerHTML = "";
+    data.forEach(function (g, i) {
+      var y = cy(i);
+      el("path", { d: "M" + (OX + 36) + "," + OY + " C" + (OX + 110) + "," + OY + " " + (BX - 70) + "," + y + " " + BX + "," + y, "class": "link" + (i === active ? " on" : "") }, links);
+      var n = el("g", { "class": "node" + (i === active ? " on" : ""), tabindex: 0, role: "button", "aria-label": g.n + " " + g.label }, nodes);
+      el("rect", { x: BX, y: y - BH / 2, width: BW, height: BH, rx: 10 }, n);
+      el("text", { "class": "ic", x: BX + 14, y: y - 4 }, n).innerHTML = g.icon;
+      el("text", { "class": "n", x: BX + 34, y: y + 2 }, n, g.n);
+      el("text", { "class": "l", x: BX + 14, y: y + 20 }, n, g.label);
+      n.addEventListener("click", function () { active = i; draw(); });
+      n.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); active = i; draw(); } });
+    });
+    var g = data[active], items = g.items.slice(0, 18), y0 = cy(active), sx = BX + BW;
+    if (!items.length) items = [{ t: "Nothing yet", chips: [], href: null }];
+    var N = items.length, spanTop = 24, spanH = 612;
+    items.forEach(function (it, j) {
+      var t = N === 1 ? 0.5 : j / (N - 1), y = N === 1 ? y0 : spanTop + t * spanH, x = 560 + 70 * Math.sin(Math.PI * (N === 1 ? 0.5 : t));
+      el("path", { d: "M" + sx + "," + y0 + " C" + (sx + 70) + "," + y0 + " " + (x - 90) + "," + y + " " + (x - 6) + "," + y, "class": "fan" }, fan);
+      var a = it.href ? el("a", { href: it.href }, leaves) : leaves, L = el("g", { "class": "leaf" }, a);
+      el("circle", { "class": "dot", cx: x, cy: y, r: 3.2 }, L);
+      el("text", { "class": "t", x: x + 10, y: y - 2 }, L, trunc(it.t, 30));
+      var cx = x + 10;
+      (it.chips || []).forEach(function (c) {
+        var w = 8 + String(c.text).length * 5.6, col = c.cls === "pos" ? "#3ddc97" : c.cls === "neg" ? "#ff5d6c" : c.cls === "warn" ? "#f0b44c" : c.cls === "info" ? "#5fd4c4" : "#a7b8b5";
+        el("rect", { "class": "chipbg", x: cx, y: y + 4, width: w, height: 13, rx: 3, fill: col, "fill-opacity": 0.14, stroke: col, "stroke-opacity": 0.35 }, L);
+        el("text", { "class": "chip", x: cx + 4, y: y + 14, fill: col }, L, c.text);
+        cx += w + 5;
+      });
+    });
+    if (g.items.length > 18) el("text", { "class": "l", x: 600, y: 652, "text-anchor": "middle", fill: "#85a09c" }, leaves, "+" + (g.items.length - 18) + " more");
+  }
+  draw();
+})();
+</script>
 {% endblock %}

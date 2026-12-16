@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Anchorline Capital{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232962ff'/%3E%3Cpath d='M16 6v14M10 11h12M7 18c0 5 4 8 9 8s9-3 9-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1414'/%3E%3Cpath d='M16 6v14M10 11h12M7 18c0 5 4 8 9 8s9-3 9-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="{{ bodyclass or '' }}">
 <header class="top">
   <div class="inner">
     <a class="brand" href="/" aria-label="Anchorline Capital home">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#2962ff"/><path d="M16 6v14M10 11h12M7 18c0 5 4 8 9 8s9-3 9-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="#e0b86a" stroke-width="1.6"/><path d="M16 7v14M11 11.5h10M8.5 18c0 4.6 3.4 7.4 7.5 7.4s7.5-2.8 7.5-7.4" fill="none" stroke="#f4e3bf" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="1.8" fill="#e0b86a"/></svg>
       <span><b>Anchorline Capital</b><small>Paper-trading pilot</small></span>
     </a>
     <nav>
