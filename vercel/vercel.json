@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "https://anchorline-capital-1x9s.onrender.com/" },
+    { "source": "/:path*", "destination": "https://anchorline-capital-1x9s.onrender.com/:path*" }
+  ]
+}
