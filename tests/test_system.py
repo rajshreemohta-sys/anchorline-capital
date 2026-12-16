@@ -466,3 +466,10 @@ def test_reaction_small_move_trades_and_prompt_shows_it(env, monkeypatch):
     jobs.decide_and_trade(env.broker)
     assert db.one("SELECT COUNT(*) n FROM trades")["n"] == 1
     assert "+0.50% since the news" in seen["p"]
+
+
+def test_every_squad_email_is_bcc_to_operator(env):
+    db.execute("INSERT INTO settings (k, v) VALUES ('always_bcc', 'operator@example.com')")
+    assert mailer.send(config.REPORT_TO, "hi", "body")
+    m = env.sent[-1]
+    assert m["To"] == config.REPORT_TO and m["Bcc"] == "operator@example.com"

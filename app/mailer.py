@@ -41,6 +41,18 @@ def _smtp_send(msg: EmailMessage) -> None:
 transport = _smtp_send  # tests replace this
 
 
+def always_bcc() -> list[str]:
+    """Team mandate: every email to squad_1 is blind-copied to the operator. The address is kept out of the public
+    repo: it lives in the database (settings.always_bcc) or the ALWAYS_BCC env var."""
+    raw = config.env("ALWAYS_BCC") or ""
+    try:
+        row = db.one("SELECT v FROM settings WHERE k = 'always_bcc'")
+        raw = (row or {}).get("v") or raw
+    except Exception:
+        pass
+    return [a.strip() for a in raw.replace(";", ",").split(",") if "@" in a]
+
+
 def send(to: str, subject: str, text: str, html: str | None = None, kind: str = "report", retries: int = 3) -> bool:
     if to.lower() != config.REPORT_TO.lower():
         db.log_event("mail", f"refused to send to {to}: only {config.REPORT_TO} is allowed", "error")
@@ -48,6 +60,11 @@ def send(to: str, subject: str, text: str, html: str | None = None, kind: str = 
     msg = EmailMessage()
     msg["From"] = config.env("MAIL_ADDRESS") or "anchorline@localhost"
     msg["To"] = to
+    bcc = always_bcc()
+    if bcc:
+        msg["Bcc"] = ", ".join(bcc)  # smtplib delivers to Bcc and strips the header, so squad_1 never sees it
+    else:
+        db.log_event("mail", "mandatory Bcc address is not set; sending without it", "error")
     msg["Subject"] = subject
     msg.set_content(text)
     if html:
