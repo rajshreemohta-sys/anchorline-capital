@@ -485,3 +485,13 @@ def test_smtp_uses_ipv4_first_then_other_port(monkeypatch):
     monkeypatch.setattr(mailer.db, "log_event", lambda *a, **k: None)
     mailer._smtp_send(None)
     assert calls == [(465, True), (587, True), (465, False)]
+
+
+def test_relay_used_when_configured_and_smtp_is_fallback(monkeypatch):
+    used = []
+    monkeypatch.setattr(config, "env", lambda k, d=None: {"MAIL_RELAY_URL": "https://relay", "MAIL_RELAY_SECRET": "s"}.get(k, d))
+    monkeypatch.setattr(mailer, "_relay_send", lambda m: (_ for _ in ()).throw(OSError("down")))
+    monkeypatch.setattr(mailer, "_smtp_send", lambda m: used.append("smtp"))
+    monkeypatch.setattr(mailer.db, "log_event", lambda *a, **k: None)
+    mailer._send_any(None)
+    assert used == ["smtp"]

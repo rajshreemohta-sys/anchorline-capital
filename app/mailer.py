@@ -81,7 +81,35 @@ def _smtp_send(msg: EmailMessage) -> None:
     raise last
 
 
-transport = _smtp_send  # tests replace this
+def _relay_send(msg: EmailMessage) -> None:
+    """Send through the Google Apps Script relay on the system's own Gmail account, over HTTPS (the host blocks
+    SMTP ports). Recipients are still fixed here: To is squad_1 and Bcc is the mandatory copy."""
+    import requests
+
+    text = msg.get_body(("plain",)).get_content() if msg.is_multipart() else msg.get_content()
+    html_part = msg.get_body(("html",)) if msg.is_multipart() else None
+    payload = {"secret": config.env("MAIL_RELAY_SECRET"), "to": msg["To"], "bcc": msg["Bcc"] or "",
+               "subject": msg["Subject"], "text": text, "html": html_part.get_content() if html_part else ""}
+    r = requests.post(config.env("MAIL_RELAY_URL"), json=payload, timeout=60, allow_redirects=True)
+    try:
+        ok = r.json().get("ok")
+    except ValueError:
+        ok = False
+    if r.status_code != 200 or not ok:
+        raise OSError(f"mail relay failed: HTTP {r.status_code} {r.text[:120]}")
+
+
+def _send_any(msg: EmailMessage) -> None:
+    """HTTPS relay first when configured, SMTP as the fallback."""
+    if config.env("MAIL_RELAY_URL") and config.env("MAIL_RELAY_SECRET"):
+        try:
+            return _relay_send(msg)
+        except Exception as e:
+            db.log_event("mail", f"relay failed, trying SMTP: {config.scrub(e)[:150]}", "warn")
+    return _smtp_send(msg)
+
+
+transport = _send_any  # tests replace this
 
 
 def always_bcc() -> list[str]:
