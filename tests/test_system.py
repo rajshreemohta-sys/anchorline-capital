@@ -473,3 +473,15 @@ def test_every_squad_email_is_bcc_to_operator(env):
     assert mailer.send(config.REPORT_TO, "hi", "body")
     m = env.sent[-1]
     assert m["To"] == config.REPORT_TO and m["Bcc"] == "operator@example.com"
+
+
+def test_smtp_uses_ipv4_first_then_other_port(monkeypatch):
+    calls = []
+    def fake_once(host, port, user, pw, msg, ipv4=True):
+        calls.append((port, ipv4))
+        if len(calls) < 3:
+            raise OSError("[Errno 101] Network is unreachable")
+    monkeypatch.setattr(mailer, "_smtp_once", fake_once)
+    monkeypatch.setattr(mailer.db, "log_event", lambda *a, **k: None)
+    mailer._smtp_send(None)
+    assert calls == [(465, True), (587, True), (465, False)]

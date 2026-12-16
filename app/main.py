@@ -246,6 +246,16 @@ def health():
     return JSONResponse(h)
 
 
+@app.get("/health/smtp")
+def health_smtp(token: str = ""):
+    """Logs in to the mail server on each port over IPv4 and the default route. Sends nothing."""
+    expected = config.env("TICK_TOKEN")
+    if not expected or not hmac.compare_digest(token, expected):
+        raise HTTPException(403, "bad token")
+    from . import mailer
+    return JSONResponse(mailer.smtp_check())
+
+
 @app.api_route("/tick", methods=["GET", "POST"])
 def tick_endpoint(token: str = ""):
     expected = config.env("TICK_TOKEN")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import smtplib
+import socket
 import ssl
 import time
 from email.message import EmailMessage
@@ -9,17 +10,58 @@ from email.message import EmailMessage
 from . import config, db, timeutil
 
 
-def _smtp_once(host: str, port: int, user: str, pw: str, msg: EmailMessage) -> None:
+def _ipv4_socket(host: str, port: int, timeout) -> socket.socket:
+    """Connect over IPv4 only. The host has no IPv6 route, and Gmail's IPv6 address gave 'Network is unreachable'."""
+    last = None
+    for *_, addr in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM):
+        try:
+            return socket.create_connection(addr, timeout)
+        except OSError as e:
+            last = e
+    raise last or OSError(f"no IPv4 address for {host}")
+
+
+class _SMTP4(smtplib.SMTP):
+    def _get_socket(self, host, port, timeout):
+        return _ipv4_socket(host, port, timeout)
+
+
+class _SMTP4SSL(smtplib.SMTP_SSL):
+    def _get_socket(self, host, port, timeout):
+        return self.context.wrap_socket(_ipv4_socket(host, port, timeout), server_hostname=self._host)
+
+
+def _smtp_once(host: str, port: int, user: str, pw: str, msg: EmailMessage | None, ipv4: bool = True) -> None:
+    """Send msg (or, with msg=None, only connect and log in: a check that sends nothing)."""
     ctx = ssl.create_default_context()
     if port == 465:
-        with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as s:
+        cls = _SMTP4SSL if ipv4 else smtplib.SMTP_SSL
+        with cls(host, port, context=ctx, timeout=20) as s:
             s.login(user, pw)
-            s.send_message(msg)
+            if msg is not None:
+                s.send_message(msg)
     else:
-        with smtplib.SMTP(host, port, timeout=20) as s:
+        cls = _SMTP4 if ipv4 else smtplib.SMTP
+        with cls(host, port, timeout=20) as s:
             s.starttls(context=ctx)
             s.login(user, pw)
-            s.send_message(msg)
+            if msg is not None:
+                s.send_message(msg)
+
+
+def smtp_check() -> dict:
+    """Connect and log in on each port and address family; sends no email."""
+    host = config.env("SMTP_HOST", "smtp.gmail.com")
+    user, pw = config.env("MAIL_ADDRESS"), config.env("MAIL_APP_PASSWORD")
+    out = {}
+    for port in (465, 587):
+        for fam, v4 in (("ipv4", True), ("default", False)):
+            try:
+                _smtp_once(host, port, user, pw, None, ipv4=v4)
+                out[f"{port}_{fam}"] = "ok"
+            except Exception as e:
+                out[f"{port}_{fam}"] = config.scrub(e)[:80]
+    return out
 
 
 def _smtp_send(msg: EmailMessage) -> None:
@@ -29,12 +71,13 @@ def _smtp_send(msg: EmailMessage) -> None:
     user = config.env("MAIL_ADDRESS")
     pw = config.env("MAIL_APP_PASSWORD")
     last = None
-    for p in (port, 587 if port == 465 else 465):
+    other = 587 if port == 465 else 465
+    for p, v4 in ((port, True), (other, True), (port, False)):
         try:
-            return _smtp_once(host, p, user, pw, msg)
+            return _smtp_once(host, p, user, pw, msg, ipv4=v4)
         except (OSError, smtplib.SMTPException) as e:
             last = e
-            db.log_event("mail", f"smtp port {p} failed: {config.scrub(e)[:120]}", "warn")
+            db.log_event("mail", f"smtp port {p} ({'ipv4' if v4 else 'default'}) failed: {config.scrub(e)[:120]}", "warn")
     raise last
 
 
