@@ -88,7 +88,7 @@ def _relay_send(msg: EmailMessage) -> None:
 
     text = msg.get_body(("plain",)).get_content() if msg.is_multipart() else msg.get_content()
     html_part = msg.get_body(("html",)) if msg.is_multipart() else None
-    payload = {"secret": config.env("MAIL_RELAY_SECRET"), "to": msg["To"], "bcc": msg["Bcc"] or "",
+    payload = {"secret": config.env("MAIL_RELAY_SECRET") or "", "to": msg["To"], "bcc": msg["Bcc"] or "",
                "subject": msg["Subject"], "text": text, "html": html_part.get_content() if html_part else ""}
     r = requests.post(config.env("MAIL_RELAY_URL"), json=payload, timeout=60, allow_redirects=True)
     try:
@@ -101,7 +101,7 @@ def _relay_send(msg: EmailMessage) -> None:
 
 def _send_any(msg: EmailMessage) -> None:
     """HTTPS relay first when configured, SMTP as the fallback."""
-    if config.env("MAIL_RELAY_URL") and config.env("MAIL_RELAY_SECRET"):
+    if config.env("MAIL_RELAY_URL"):
         try:
             return _relay_send(msg)
         except Exception as e:
