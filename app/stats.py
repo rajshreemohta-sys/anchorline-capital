@@ -108,6 +108,7 @@ def health() -> dict:
         "open_positions": db.one("SELECT COUNT(*) AS n FROM trades WHERE status IN ('open','closing')")["n"],
         "closed_trades": db.one("SELECT COUNT(*) AS n FROM trades WHERE status = 'closed'")["n"],
         "target_closed_trades": config.TARGET_CLOSED_TRADES,
+        "bcc_configured": bool(__import__("app.mailer", fromlist=["x"]).always_bcc()),
         "time": timeutil.iso(),
     }
 
