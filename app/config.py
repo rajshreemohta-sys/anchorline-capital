@@ -52,6 +52,9 @@ TICK_SECONDS = 300
 INGEST_SECONDS = 900
 INBOX_SECONDS = 300
 REPORT_HOUR_IST = 19
+NEWS_MAX_AGE_HOURS = 20          # older news is no longer a fresh event for a 1-3 day trade
+PRICED_IN_MOVE_PCT = 4.0         # stock already up this much since the news: the move is priced in, do not chase
+MARKET_DISAGREES_PCT = -1.5      # stock down this much since good-sounding news: the market disagrees, skip
 
 # --- source starting weights ----------------------------------------------------------------
 SOURCES: dict[str, dict] = {
@@ -272,8 +275,14 @@ ASSUMPTIONS = [
     ("Daily running cost", "AI model calls priced at Google's published rate for Gemini 3.8 Flash ($0.75 per million "
      "input tokens, $3.75 per million output). Hosting, database and scheduler are on free plans, so $0.", "ours",
      False),
-    ("News links", "Each trade's link is checked when the trade is made and saved to the Wayback Machine. Links are "
-     "re-checked nightly; if an original stops opening, the dashboard shows the archived copy.", "brief", False),
+    ("News links", "Each trade's link is checked when the trade is made, and a backup copy is saved to the Wayback "
+     "Machine and only shown once it has been seen to open. Links and backups are re-checked nightly; if an original "
+     "stops opening, the dashboard shows the backup first. SEC filings are permanent government records that the "
+     "Wayback Machine cannot copy, so they have no backup.", "brief", False),
+    ("Price reaction", "Before buying, the system compares the price just before the news with the price now. If "
+     "the stock is already up 4% or more, the news is treated as priced in; if it is down 1.5% or more after "
+     "good-sounding news, the market disagrees. Either way, no trade. Only news from the last 20 hours counts.",
+     "ours", False),
     ("Paper money only", "Connected only to an Alpaca paper account starting at $100,000. No live account, no real "
      "money.", "brief", False),
 ]

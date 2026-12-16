@@ -44,26 +44,63 @@ def check_url(url: str) -> tuple[int | None, bool, str]:
     return status, False, f"HTTP {status}"
 
 
+def is_permanent_record(url: str) -> bool:
+    """SEC EDGAR filings are permanent public records, and the Wayback Machine cannot capture them."""
+    return "sec.gov/" in (url or "")
+
+
+def snapshot_ok(arch: str | None) -> bool | None:
+    """True if the archive copy opens, False if the Wayback Machine says it does not exist, None if unknown."""
+    if not arch:
+        return False
+    try:
+        r = requests.get(arch, headers={"User-Agent": _BROWSER_UA}, timeout=60, allow_redirects=True, stream=True)
+        code = r.status_code
+        r.close()
+    except requests.RequestException:
+        return None
+    if code == 200:
+        return True
+    if code in (404, 410):
+        return False
+    return None
+
+
 def archive(url: str) -> str | None:
-    """Ask the Wayback Machine to save the page, return a snapshot link we have confirmed exists."""
+    """Ask the Wayback Machine to save the page, and return a snapshot link only once we have seen it open."""
+    if is_permanent_record(url):
+        return None
+    cands = []
     try:
         r = requests.get("https://web.archive.org/save/" + url, headers={"User-Agent": _BROWSER_UA}, timeout=60,
                          allow_redirects=True)
         loc = r.headers.get("Content-Location") or ""
         if loc.startswith("/web/"):
-            return "https://web.archive.org" + loc
+            cands.append("https://web.archive.org" + loc)
         if "/web/" in r.url and r.status_code == 200:
-            return r.url
+            cands.append(r.url)
     except requests.RequestException:
         pass
     try:  # either 403/429 on save, or slow: see whether a snapshot already exists
         j = requests.get("https://archive.org/wayback/available", params={"url": url}, timeout=20).json()
         snap = j.get("archived_snapshots", {}).get("closest")
         if snap and snap.get("available"):
-            return snap["url"].replace("http://", "https://", 1)
+            cands.append(snap["url"].replace("http://", "https://", 1))
     except Exception:
         pass
+    for c in dict.fromkeys(cands):
+        if snapshot_ok(c) is True:
+            return c
     return None
+
+
+def verified_archive(url: str, current: str | None) -> str | None:
+    """Keep the stored copy if it still opens (or cannot be checked right now); replace or drop it if it is gone."""
+    if current:
+        ok = snapshot_ok(current)
+        if ok is True or ok is None:
+            return current
+    return archive(url)
 
 
 def finalize_trade_links(trade_id: str) -> None:
@@ -73,7 +110,7 @@ def finalize_trade_links(trade_id: str) -> None:
         if not t:
             return
         status, ok, note = check_url(t["url"])
-        arch = t["archive_url"] or archive(t["url"])
+        arch = verified_archive(t["url"], t["archive_url"])
         db.update("trades", "id", trade_id, {"url_status": status, "link_ok": 1 if ok else 0, "archive_url": arch})
         db.insert("link_checks", {"ts": timeutil.iso(), "trade_id": trade_id, "url": t["url"], "status": status,
                                   "ok": 1 if ok else 0, "note": note + (" | archived" if arch else " | not archived yet")})
@@ -91,7 +128,7 @@ def nightly_recheck() -> dict:
     dead = fixed = 0
     for t in rows:
         status, ok, note = check_url(t["url"])
-        arch = t["archive_url"] or archive(t["url"])
+        arch = verified_archive(t["url"], t["archive_url"])
         if not ok:
             dead += 1
             db.log_event("links", f"link dead for trade {t['id']}: {note}; archive={'yes' if arch else 'NO'}", "warn")

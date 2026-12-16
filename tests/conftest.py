@@ -102,6 +102,9 @@ class FakeBroker:
     def avg_daily_volume(self, s):
         return self.adv.get(s, 5_000_000)
 
+    def price_at(self, s, iso_ts):
+        return getattr(self, "before", {}).get(s, self.prices.get(s, 100.0))
+
     def news(self, symbols, limit=50):
         return []
 

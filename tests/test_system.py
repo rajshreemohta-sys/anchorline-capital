@@ -433,3 +433,36 @@ def test_email_blocked_tickers_add_to_list_and_loosening_follows(env, monkeypatc
     _llm_returns(monkeypatch, [{"line": "you may now put up to 15% in one stock", "key": "max_position_pct", "value": "15", "ambiguous": False}])
     assert mail_in.apply_instructions("you may now put up to 15% in one stock", "<lo@x>") == "applied"
     assert configstore.active()["max_position_pct"] == 15
+
+
+# ---------------- price reaction since the news ----------------
+def _try_buy(env, monkeypatch, before):
+    monkeypatch.setattr(decide, "_http_generate", fake_llm_buy())
+    env.broker.before = {"AAPL": before}
+    add_news()
+    jobs.decide_and_trade(env.broker)
+    return db.one("SELECT COUNT(*) n FROM trades")["n"], db.query("SELECT rule FROM rejections")
+
+
+def test_reaction_already_priced_in_is_skipped(env, monkeypatch):
+    n, rej = _try_buy(env, monkeypatch, 90.0)        # 100 now, +11% since the news
+    assert n == 0 and any(r["rule"] == "already_priced_in" for r in rej)
+
+
+def test_reaction_market_disagrees_is_skipped(env, monkeypatch):
+    n, rej = _try_buy(env, monkeypatch, 104.0)       # -3.8% since good-sounding news
+    assert n == 0 and any(r["rule"] == "market_disagrees" for r in rej)
+
+
+def test_reaction_small_move_trades_and_prompt_shows_it(env, monkeypatch):
+    seen = {}
+    real = fake_llm_buy()
+    def spy(prompt, system, schema, timeout=45):
+        seen["p"] = prompt
+        return real(prompt, system, schema, timeout)
+    monkeypatch.setattr(decide, "_http_generate", spy)
+    env.broker.before = {"AAPL": 99.5}
+    add_news()
+    jobs.decide_and_trade(env.broker)
+    assert db.one("SELECT COUNT(*) n FROM trades")["n"] == 1
+    assert "+0.50% since the news" in seen["p"]

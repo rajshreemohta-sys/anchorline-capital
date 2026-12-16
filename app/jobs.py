@@ -136,7 +136,7 @@ def decide_and_trade(broker=None) -> dict:
         out["blocked"] = [f["rule"] for f in g]
         return out
 
-    for item in news.candidates(30):
+    for item in news.candidates(30, max_age_hours=config.NEWS_MAX_AGE_HOURS):
         if out["llm_calls"] >= MAX_LLM_PER_TICK:
             break
         cfg = configstore.active()
@@ -164,6 +164,16 @@ def decide_and_trade(broker=None) -> dict:
             continue
 
         view = dict(item, tickers=viable)
+        react = {}
+        for t in viable:
+            before = broker.price_at(t, item.get("published_at") or timeutil.iso())
+            now_px = broker.last_price(t)
+            if before and now_px:
+                react[t] = {"before": before, "now": now_px, "move_pct": (now_px - before) / before * 100}
+        if not react:
+            continue  # no price data yet: no trade on a reaction we cannot see; retried next tick
+        view["reaction"] = react
+        view["tickers"] = [t for t in viable if t in react]
         d = decide.cached_decision(item["id"])
         if d is not None and d.ticker not in viable:
             d = None
@@ -180,6 +190,13 @@ def decide_and_trade(broker=None) -> dict:
                 continue
         c = {"ticker": d.ticker, "confidence": d.confidence, "source_weight": w, "news_id": item["id"],
              "source": item["source"]}
+        mv = react.get(d.ticker, {}).get("move_pct")
+        if mv is not None and (mv >= config.PRICED_IN_MOVE_PCT or mv <= config.MARKET_DISAGREES_PCT):
+            rule = "already_priced_in" if mv >= config.PRICED_IN_MOVE_PCT else "market_disagrees"
+            gate.log_rejection(c, [{"rule": rule, "detail": {"move_since_news_pct": round(mv, 2)}}], configstore.active())
+            _mark(item["id"], "rejected:" + rule)
+            out["rejected"] += 1
+            continue
         ctx = gate.gather_context(broker)
         cfg = configstore.active()
         fails = gate.evaluate(c, ctx, cfg, broker)

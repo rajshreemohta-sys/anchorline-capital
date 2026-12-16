@@ -19,12 +19,15 @@
 {% endmacro %}
 
 {% macro links(t) -%}
+  {%- set sec = 'sec.gov/' in (t.url or '') -%}
   {%- if t.link_ok == 0 and t.archive_url -%}
     <a href="{{ t.archive_url }}" target="_blank" rel="noopener">Archived copy</a> <span class="tag">original unavailable</span>
     <br><a href="{{ t.url }}" target="_blank" rel="noopener">Original</a>
   {%- else -%}
     <a href="{{ t.url }}" target="_blank" rel="noopener">News link</a>
     {%- if t.link_ok == 0 %} <span class="tag">not opening</span>{% endif %}
-    {%- if t.archive_url %}<br><a href="{{ t.archive_url }}" target="_blank" rel="noopener">Archive copy</a>{% else %}<br><span class="tag">archive pending</span>{% endif -%}
+    {%- if sec %}<br><span class="tag ok">permanent SEC record</span>
+    {%- elif t.archive_url %}<br><a href="{{ t.archive_url }}" target="_blank" rel="noopener" title="Wayback Machine copy, can take 10 to 30 seconds to load">Backup copy</a> <span class="tag">slow to load</span>
+    {%- else %}<br><span class="tag">backup pending</span>{% endif -%}
   {%- endif -%}
 {%- endmacro %}

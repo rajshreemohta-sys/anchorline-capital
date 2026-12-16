@@ -169,6 +169,19 @@ class AlpacaBroker:
             self._px_cache[symbol] = (time.time(), px)
         return px
 
+    def price_at(self, symbol: str, iso_ts: str) -> float | None:
+        """Last traded price at or before iso_ts (the moment the news came out). None if unknown."""
+        try:
+            t = timeutil.parse(iso_ts)
+            j = self._get(f"/v2/stocks/{symbol}/bars",
+                          {"timeframe": "5Min", "start": (t - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                           "end": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 1, "sort": "desc", "feed": "iex",
+                           "adjustment": "raw"})
+            bars = j.get("bars") or []
+            return _f(bars[0]["c"], 0.0) or None if bars else None
+        except Exception:
+            return None
+
     def avg_daily_volume(self, symbol: str) -> float | None:
         today = timeutil.today_et().isoformat()
         hit = self._adv_cache.get(symbol)

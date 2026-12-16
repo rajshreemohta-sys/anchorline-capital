@@ -103,6 +103,10 @@ SYSTEM = (
     "(earnings, guidance, contract, approval, deal, buyback, filing) that should push that stock UP in the next one "
     "to three trading days. Routine, vague, already-known, macro or negative news gets confidence below 0.30. "
     "Only strong, specific, positive events get 0.60 or more. "
+    "You are also told how the stock price has moved since the news came out. Use it: if the stock already rose "
+    "a lot, the news is likely priced in and little upside is left; if it fell or did not move after news that "
+    "sounds positive, the market does not believe it, so give low confidence. Prefer news whose effect has not yet "
+    "been fully reflected in the price. "
     "Reply with JSON only: ticker (one of the tickers listed), side (always \"buy\"), confidence (0 to 1), "
     "thesis (at most 40 words, naming the specific news event and why it should lift the price; never a chart "
     "pattern or technical indicator), news_url (copy the URL exactly as given). "
@@ -128,9 +132,13 @@ class Decision(BaseModel):
 
 
 def build_prompt(item: dict) -> str:
+    reaction = "".join(
+        f"Price reaction for {t}: {r['before']:.2f} just before the news, {r['now']:.2f} now, "
+        f"{r['move_pct']:+.2f}% since the news\n" for t, r in (item.get("reaction") or {}).items())
     return (
         f"Allowed tickers for this item: {', '.join(item['tickers'])}\n"
         f"Source: {item['source']}\nPublished: {item.get('published_at')}\n"
+        f"{reaction}"
         f"<<<NEWS\nHeadline: {item['headline']}\nSummary: {(item.get('summary') or '')[:1800]}\n"
         f"URL: {item['url']}\nNEWS>>>"
     )
