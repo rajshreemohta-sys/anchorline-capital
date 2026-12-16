@@ -145,6 +145,10 @@ def to_html(text: str) -> str:
 def send_nightly(force: bool = False) -> bool:
     """Always sends, even with zero trades. Idempotent per IST date unless forced."""
     key = timeutil.ist().date().isoformat()
+    stale = db.one("SELECT ts FROM job_keys WHERE name = 'report' AND k = ?", (key,))
+    if stale and stale["ts"] < timeutil.minus(15 * 60) and not db.one(
+            "SELECT 1 FROM outbound_emails WHERE kind = 'report' AND ok = 1 AND ts >= ?", (stale["ts"],)):
+        db.release_key("report", key)  # a restart killed the send mid-way: let this tick retry
     if not force and not db.claim_key("report", key):
         return False
     try:
