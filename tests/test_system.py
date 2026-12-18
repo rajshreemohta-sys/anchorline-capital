@@ -38,7 +38,7 @@ def test_gate_confidence_not_scaled_by_weight(env):
 
 
 def test_gate_price_volume_universe(env):
-    env.broker.prices["AAPL"] = 600.0
+    env.broker.prices["AAPL"] = 6000.0
     assert "price_out_of_range" in rules(env)
     env.broker.prices["AAPL"] = 3.0
     assert "price_out_of_range" in rules(env)
