@@ -40,7 +40,7 @@ PILOT_LAST_DAY = date(2026, 12, 18)
 
 HARD_MAX_POSITION_PCT = 25.0      # absolute ceiling even if an email asks for more (brief default is 10, a knob)
 HARD_MAX_HOLD_DAYS = 5            # absolute ceiling; the brief's 3 days is the max_hold_days knob default
-MIN_PRICE, MAX_PRICE = 5.0, 500.0
+MIN_PRICE, MAX_PRICE = 5.0, 5000.0  # orders are by dollar amount, so a high share price is no obstacle
 MIN_AVG_VOLUME = 1_000_000
 MIN_SOURCE_WEIGHT = 0.20
 OPEN_SKIP_MINUTES = 5             # no new orders in the first 5 minutes after the open
